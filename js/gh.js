@@ -109,10 +109,9 @@ export function createGH(root, onChange, { labelFor = (n) => n, getSpecimen = ()
 
   root.innerHTML = `
     <div class="gh-bar">
-      <span class="gh-title">Parameters</span>
-      <div class="gh-tabs" role="tablist">
-        <button type="button" role="tab" data-tab="tune">Tune</button>
-        <button type="button" role="tab" data-tab="colours">Colours</button>
+      <div class="gh-tabs" role="tablist" aria-label="Parameters">
+        <button type="button" role="tab" data-tab="tune" aria-label="Tune" title="Tune"><i class="gh-ico"></i></button>
+        <button type="button" role="tab" data-tab="colours" aria-label="Colours" title="Colours"><i class="gh-ico"></i></button>
       </div>
       <button type="button" class="gh-btn gh-close" data-act="close" aria-label="Close parameters">×</button>
     </div>

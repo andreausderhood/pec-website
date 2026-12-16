@@ -66,14 +66,25 @@ button, select, input { font: inherit; color: inherit; }
 .top-link { display: inline-flex; align-items: center; height: 40px; padding: 0 12px; font: 400 0.78rem/1 var(--mono); letter-spacing: 0.04em; text-decoration: none; color: var(--ink-2); border-radius: 999px; transition: color 0.4s var(--ease); }
 .top-link:hover, .top-link[aria-current="true"] { color: var(--ink); }
 .top-link[aria-current="true"]::before { content: ""; width: 5px; height: 5px; margin-right: 8px; border-radius: 50%; background: var(--p5); }
-.gh-toggle { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; border-radius: 999px;
+.gh-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 999px;
   font: 400 0.78rem/1 var(--mono); letter-spacing: 0.04em; text-decoration: none; cursor: pointer;
   background: rgba(var(--ground-rgb), 0.55); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   transition: border-color 0.4s var(--ease), background 0.4s var(--ease); }
 .gh-toggle:hover, .gh-toggle[aria-expanded="true"] { border-color: rgba(246, 201, 68, 0.6); }
 /* icons from the Potentialˢ style sheet (designsystem/2-style-sheet, gfx/core.ts), drawn in the current colour */
-.gh-toggle-dot { width: 16px; height: 16px; background: var(--accent); -webkit-mask: url(../img/icons/screen.svg) center / contain no-repeat; mask: url(../img/icons/screen.svg) center / contain no-repeat; }
-.gh-toggle-scene { color: var(--ink-3); padding-left: 10px; border-left: 1px solid var(--line); min-width: 9ch; }
+/* the parameters' symbol: a plus of five dots that turns into a cross when the panel is open (after inversa.com's menu) */
+.gh-sym { position: relative; width: 16px; height: 16px; transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.gh-sym i { position: absolute; left: 6px; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.gh-sym i:nth-child(1) { transform: translate(0, -5px); }
+.gh-sym i:nth-child(2) { transform: translate(5px, 0); }
+.gh-sym i:nth-child(3) { transform: translate(0, 5px); }
+.gh-sym i:nth-child(4) { transform: translate(-5px, 0); }
+.gh-toggle[aria-expanded="true"] .gh-sym { transform: rotate(135deg); }
+.gh-toggle[aria-expanded="true"] .gh-sym i:nth-child(1) { transform: translate(0, -6.5px); }
+.gh-toggle[aria-expanded="true"] .gh-sym i:nth-child(2) { transform: translate(6.5px, 0); }
+.gh-toggle[aria-expanded="true"] .gh-sym i:nth-child(3) { transform: translate(0, 6.5px); }
+.gh-toggle[aria-expanded="true"] .gh-sym i:nth-child(4) { transform: translate(-6.5px, 0); }
 @keyframes beat { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* ---------- sections ---------- */
@@ -146,19 +157,36 @@ main { position: relative; z-index: 1; }
 
 /* ---------- parameters panel ---------- */
 /* the definition opens as a side panel: the page stays visible and scrolls beside it */
-.gh { position: fixed; z-index: 30; top: 76px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px));
-  display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
-  background: rgba(14, 18, 26, 0.86); border: 1px solid rgba(var(--ink-rgb), 0.14); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow: 0 30px 100px -20px rgba(0, 0, 0, 0.85);
-  transform: translateX(32px); opacity: 0; transition: transform 0.6s var(--ease), opacity 0.4s var(--ease); }
+/* the panel moves as inversa.com's menu: it slides in from the edge over the full height and settles with a small overshoot
+   (it reaches 24px past the edge, so the overshoot never shows a gap), the page's words step aside and fade back,
+   and the panel's contents rise one after another */
+.gh { position: fixed; z-index: 15; top: 0; right: -24px; bottom: 0; width: calc(var(--gh-w) + 24px); padding: 76px 24px 0 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: rgb(var(--ground-rgb)); border-left: 1px solid var(--line);
+  box-shadow: -40px 0 120px -40px rgba(0, 0, 0, 0.6);
+  transform: translateX(100%); transition: transform 0.55s cubic-bezier(0.7, 0, 0.84, 0); }
+:root { --gh-w: min(460px, 44vw); }
 .gh[hidden] { display: none; }
 .gh:not(.is-open) { pointer-events: none; }
-.gh.is-open { transform: none; opacity: 1; }
+.gh.is-open { transform: none; transition: transform 0.95s cubic-bezier(0.2, 1.12, 0.3, 1); }
+.gh-bar, .gh-pane > *, .gh-actions { opacity: 0; transform: translateY(26px); transition: opacity 0.25s, transform 0.25s; }
+.gh.is-open .gh-bar, .gh.is-open .gh-pane > *, .gh.is-open .gh-actions { opacity: 1; transform: none;
+  transition: opacity 0.6s var(--ease) calc(0.28s + var(--i, 0) * 0.07s), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(0.28s + var(--i, 0) * 0.07s); }
+.gh-pane > :nth-child(1) { --i: 1; } .gh-pane > :nth-child(2) { --i: 2; } .gh-pane > :nth-child(3) { --i: 3; }
+.gh-pane > :nth-child(4) { --i: 4; } .gh-pane > :nth-child(5) { --i: 5; } .gh-pane > :nth-child(6) { --i: 6; } .gh-pane > :nth-child(n+7) { --i: 7; }
+.gh-actions { --i: 8; }
+main { transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s var(--ease); }
+html.panel-open main { transform: translateX(-5vw); opacity: 0.4; }
+.top-links { transition: opacity 0.4s var(--ease); }
+html.panel-open .top-links { opacity: 0; pointer-events: none; }
 .gh-bar { display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--line); }
-.gh-title { font: 600 0.95rem/1 var(--sans); }
 .gh-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(var(--ink-rgb), 0.05); margin-right: auto; }
-.gh-tabs button { height: 28px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer; font: 400 0.74rem/1 var(--mono); color: var(--ink-2); }
+.gh-tabs button { display: grid; place-items: center; height: 30px; width: 38px; padding: 0; border: 0; border-radius: 7px; background: transparent; cursor: pointer; font: 400 0.74rem/1 var(--mono); color: var(--ink-2); }
 .gh-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.gh-tabs [data-tab="tune"] { --icon: url(../img/icons/node.svg); }
+.gh-tabs [data-tab="colours"] { --icon: url(../img/icons/cell.svg); }
+@media (min-width: 761px) { .gh-close { display: none; } }
+.gh-ico { width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .gh-btn { height: 34px; padding: 0 14px; white-space: nowrap; border-radius: 8px; border: 1px solid var(--line); background: rgba(var(--ink-rgb), 0.04); cursor: pointer; font: 400 0.74rem/1 var(--mono); color: var(--ink); }
 .gh-btn:hover { border-color: rgba(var(--ink-rgb), 0.4); }
 .gh-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
@@ -176,7 +204,7 @@ main { position: relative; z-index: 1; }
 .gh-picks button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
 /* nodes, after the atlas workbench: a labelled header strip, ports on the inputs, a wire between */
-.gh-node { border: 1px solid rgba(var(--ink-rgb), 0.16); border-radius: 10px; background: rgba(6, 10, 16, 0.55); }
+.gh-node { border: 1px solid rgba(var(--ink-rgb), 0.16); border-radius: 10px; background: rgba(var(--ink-rgb), 0.035); }
 .gh-node-head { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px dashed rgba(var(--ink-rgb), 0.14);
   font: 400 0.64rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
 .gh-node-head > span:first-child { color: var(--gold); white-space: nowrap; }
@@ -236,11 +264,15 @@ main { position: relative; z-index: 1; }
   .col--left, .col--right, .col--center, .hero-copy, .team, .contact, .statement--center, .title { grid-column: 1 / -1; }
   .s--hero, .s--question, .s--beat, .s--strand, .s--looking { align-items: end; }
   .people { grid-template-columns: 1fr; }
-  .gh-toggle-scene, .brand-name { display: none; }
-  .gh { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 72svh; transform: translateY(24px); }
+  .brand-name { display: none; }
+  /* on a phone the panel rises from the bottom edge the same way, as a sheet */
+  .gh { top: auto; left: 0; right: 0; bottom: -24px; width: auto; height: calc(72svh + 24px); padding: 0 0 24px; border-left: 0; border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0; transform: translateY(100%); }
+  html.panel-open main { transform: translateY(-4vh); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gh-toggle-dot { animation: none; }
+  .gh, .gh.is-open, .gh-sym, .gh-sym i, main, .gh-bar, .gh-pane > *, .gh-actions { transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  html.panel-open main { transform: none; }
   .gh-wire path { animation: none; }
   * { scroll-behavior: auto !important; }
 }
