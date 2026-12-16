@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Parameter test (preview tool)</title>
+<base href="../"><!-- 3D plates fetch ./data relative to the page: measure them as the site's own page would -->
+<style>body{background:#000;color:#ccc;font:12px/1.5 monospace;margin:12px}td,th{padding:2px 10px;text-align:left}.weak{color:#a44}.ok{color:#6a6}</style>
+<p>For every specimen: how much the picture changes (mean grey difference, 0 to 255) when one parameter goes to its minimum or maximum. Noise is the same default drawn twice; a change under 4 above the noise is too weak to see.</p>
+<table id="t"><tr><th>specimen</th><th>parameter</th><th>min</th><th>max</th></tr></table>
+<script type="module">
+import { SPECIMENS, loadSpecimen } from './js/specimens.js';
+const c = document.createElement('canvas'); c.width = 300; c.height = 400;
+const big = document.createElement('canvas'); big.width = 900; big.height = 1200;
+function grab(sp, params) {
+  sp.params = params;
+  const x = big.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 900, 1200);
+  sp.draw(big, 4.0);
+  const y = c.getContext('2d'); y.drawImage(big, 0, 0, 300, 400);
+  const d = y.getImageData(0, 0, 300, 400).data; const g = new Float32Array(d.length / 4);
+  for (let i = 0; i < g.length; i++) g[i] = d[i * 4];
+  return g;
+}
+const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+const out = [];
+for (const s of SPECIMENS) {
+  const sp = await loadSpecimen(s.id);
+  for (let i = 0; i < 100 && (grab(sp, {}), !sp.ready()); i++) await new Promise((r) => setTimeout(r, 100));   // 3D plates load first
+  const base = grab(sp, {});
+  const noise = diff(base, grab(sp, {}));
+  if (!sp.rule.params.length) { out.push([s.id, '(no parameters)', -1, -1, noise]); continue; }
+  for (const p of sp.rule.params) {
+    const lo = diff(base, grab(sp, { [p.id]: p.min }));
+    const hi = diff(base, grab(sp, { [p.id]: p.max }));
+    out.push([s.id, p.id + ' · ' + p.label, lo, hi, noise]);
+  }
+  sp.params = {};
+}
+const t = document.getElementById('t');
+for (const [id, p, lo, hi, nz] of out) {
+  const tr = document.createElement('tr'); const m = Math.max(lo, hi) - nz;
+  tr.className = m < 0 ? '' : m < 4 ? 'weak' : 'ok';
+  tr.innerHTML = `<td>${id}</td><td>${p}</td><td>${lo.toFixed(1)}</td><td>${hi.toFixed(1)}</td><td>noise ${nz.toFixed(1)}</td>`;
+  t.append(tr);
+}
+window.RESULT = out;
+</script>
