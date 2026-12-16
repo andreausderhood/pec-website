@@ -472,7 +472,7 @@ function setupMode(field, hooks) {
   rest(saved === 'day');
   btn.addEventListener('click', () => go(E.to < 0.5));
   // for checking frames by hand: ?eclipse in the address shows window.pecEclipse.set(p)
-  if (/[?&]eclipse\b/.test(location.search)) window.pecEclipse = { set(p) { E.tw?.kill(); E.p = p; frame(); }, go, E };
+  if (/[?&]eclipse\b/.test(location.search)) window.pecEclipse = { set(p) { E.tw?.kill(); E.p = p; frame(); }, go, E, field };
 }
 
 function revealAll() { document.documentElement.classList.add('is-ready', 'is-still'); }
