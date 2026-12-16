@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- eclipse-check.html: the site in a frame of a set width, for checking the day and night toggle frame by frame.
+     Open /tools/eclipse-check.html?w=1440 (or ?w=390), then in the console: set(0.2) or go(true). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eclipse check</title>
+<style>
+  html, body { margin: 0; background: #222; }
+  iframe { display: block; border: 0; margin: 0 auto; background: #000; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<script>
+  const q = new URLSearchParams(location.search);
+  const f = document.getElementById('f');
+  f.style.width = (q.get('w') || 1440) + 'px';
+  f.style.height = (q.get('h') || innerHeight) + 'px';
+  f.src = '../index.html?eclipse';
+  window.set = (p) => f.contentWindow.pecEclipse.set(p);
+  window.go = (day) => f.contentWindow.pecEclipse.go(day);
+</script>
+</body>
+</html>

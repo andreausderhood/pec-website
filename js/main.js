@@ -7,6 +7,7 @@ import { createField, SCENE_PALETTE } from './field.js';
 import { SPECIMENS, loadSpecimen } from './specimens.js';
 import { createGH } from './gh.js';
 import { createSections } from './sections.js';
+import { createEclipse, easeInOut } from './eclipse.js';
 
 const SCENE_LABEL = { earth: 'Earth', dunes: 'Dunes', phyllotaxis: 'Leaf spiral', growth: 'Growth', glacier: 'Ice', forest: 'Forest', traffic: 'Traffic', clouds: 'Clouds' };
 const spec = (n) => SPECIMENS.find((x) => x.id === n);
@@ -34,6 +35,8 @@ async function sourceLines() {
 async function boot() {
   await Promise.race([document.fonts.load('12px "PEC Mono"'), new Promise((r) => setTimeout(r, 1500))]);
   const field = createField(canvas, { lines: await sourceLines(), loadSpecimen });
+  const modeHooks = { change: () => {} };
+  setupMode(field, modeHooks);
   if (!field) { document.documentElement.classList.add('no-gl'); revealAll(); return; }
   const S = field.state;
 
@@ -167,26 +170,13 @@ async function boot() {
     onToggle: (self) => { if (self.isActive) apply(s); },
   }));
 
-  // ----- day and night: the field prints ink on paper by day; the choice is remembered
-  const modeBtn = document.createElement('button');
-  modeBtn.type = 'button'; modeBtn.className = 'mode-toggle';
-  modeBtn.innerHTML = '<i aria-hidden="true"></i><span></span>';
-  document.querySelector('.top-nav').insertBefore(modeBtn, document.querySelector('.gh-toggle'));
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  let brandInk = null; // the logo globe's ink colour, read again after a mode change
-  function setMode(day, immediate) {
-    document.documentElement.dataset.mode = day ? 'day' : 'night';
+  // ----- day and night, the page's side: the signet's ink and the pictures' colours follow the mode
+  let brandInk = null; // the signet's ink, read again after a mode change
+  modeHooks.change = () => {
     brandInk = null; setTimeout(() => { brandInk = null; }, 900); // again once the colour has eased over
-    field.day(day, immediate);
-    modeBtn.querySelector('span').textContent = day ? 'Night' : 'Day';
-    modeBtn.setAttribute('aria-label', day ? 'Switch to night mode' : 'Switch to day mode');
-    themeMeta?.setAttribute('content', day ? '#f0ede4' : '#05070b');
-    try { localStorage.setItem('pec-mode', day ? 'day' : 'night'); } catch {}
     if (current && !paletteOverride) field.palette(paletteFor(override || current.name));
-  }
-  let saved = null; try { saved = localStorage.getItem('pec-mode'); } catch {}
-  setMode(saved === 'day', true);
-  modeBtn.addEventListener('click', () => setMode(document.documentElement.dataset.mode !== 'day'));
+  };
+  modeHooks.change();
 
   // ----- sections: soft snap and the index on the edge
   nav = createSections({ sections, lenis, reduce, touch });
@@ -297,6 +287,7 @@ async function boot() {
       const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(map, 0, 0, 512, 256);
       const d = x.getImageData(0, 0, 512, 256).data; land = new Uint8Array(512 * 256);
       for (let i = 0; i < land.length; i++) land[i] = d[i * 4 + 1];
+      landMap = land;
     }).catch((e) => console.warn('earth map', e));
   // the signet's disc in ink with the continents cut out, as in the logo, seen turning
   function drawBrandGlobe(dt) {
@@ -380,6 +371,108 @@ async function boot() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame((t) => { last = t; document.documentElement.classList.add('is-ready'); frame(t); });
+}
+
+// ----- day and night as an eclipse
+// Night is the Earth standing in front of the Sun. One progress value p (0 night, 1 day) moves the knob through a total
+// eclipse and the daylight out of it: the page dims before totality, then the day spreads dot by dot from the knob.
+// The text fades low before totality and each block comes back once the light has passed all of it.
+let landMap = null;
+const TEXT = 'main .s > *, .brand, .top-links, .plate-cap, .rail, .ed';
+function setupMode(field, hooks) {
+  const root = document.documentElement;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'mode-toggle';
+  document.querySelector('.top-nav').insertBefore(btn, document.querySelector('.gh-toggle'));
+  const ui = createEclipse(btn, { getLand: () => landMap });
+  const CHROME = [btn, document.querySelector('.gh-toggle')].filter(Boolean);
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const E = { p: 0, to: 0, tw: null };
+
+  function applyMode(day) {
+    root.dataset.mode = day ? 'day' : 'night';
+    themeMeta?.setAttribute('content', day ? '#f0ede4' : '#05070b');
+    ui.colours();
+    hooks.change();
+  }
+  function label(day) {
+    const l = day ? 'Switch to night mode' : 'Switch to day mode';
+    btn.setAttribute('aria-label', l); btn.title = l;
+  }
+  // one frame of the eclipse, for the current p
+  function frame() {
+    const p = E.p;
+    ui.setP(p);
+    if ((p >= 0.5) !== (root.dataset.mode === 'day')) applyMode(p >= 0.5);
+    let R = -1, w = 150, cx = 0, cy = 0;
+    if (field) {
+      const S = field.state;
+      [cx, cy] = ui.centre();
+      const maxD = Math.max(Math.hypot(cx, cy), Math.hypot(S.W - cx, cy), Math.hypot(cx, S.H - cy), Math.hypot(S.W - cx, S.H - cy));
+      const q = clamp((p - 0.62) / 0.38);
+      R = p <= 0.62 ? 0 : (maxD + w) * (1 - (1 - q) * (1 - q));
+      const dim = p <= 0.38 ? easeInOut(p / 0.38) : 1;
+      field.eclipse({ front: [cx * S.dpr, (S.H - cy) * S.dpr, R * S.dpr, w * S.dpr], dim, day: 0 });
+    }
+    // the text: low before totality, back block by block once the light has passed all of it.
+    // With the front, each block and the header's buttons wear the light under them (data-light) until the toggle rests.
+    const pre = 1 - 0.85 * easeInOut(clamp(p / 0.38));
+    const farFrom = (el) => {
+      const r = el.getBoundingClientRect();
+      return Math.max(Math.hypot(r.left - cx, r.top - cy), Math.hypot(r.right - cx, r.top - cy), Math.hypot(r.left - cx, r.bottom - cy), Math.hypot(r.right - cx, r.bottom - cy));
+    };
+    document.querySelectorAll(TEXT).forEach((el) => {
+      let a = pre;
+      if (R >= 0) {
+        const far = farFrom(el);
+        el.dataset.light = R >= far ? 'day' : 'night';
+        // a block the front is crossing would sit half on night and half on day: it waits almost out of sight
+        const r = el.getBoundingClientRect();
+        const near = Math.hypot(Math.max(r.left - cx, 0, cx - r.right), Math.max(r.top - cy, 0, cy - r.bottom));
+        if (p > 0.62) a = R < far + 0.3 * w ? 0.15 - 0.11 * clamp((R - near) / (0.3 * w)) : 0.04 + 0.96 * clamp((R - far - 0.3 * w) / (0.7 * w));
+        else if (p >= 0.38) a = 0.15;
+      } else if (p > 0.62) a = 0.15 + 0.85 * clamp((p - 0.62) / 0.38);
+      else if (p >= 0.38) a = 0.15;
+      el.style.filter = a > 0.995 ? '' : `opacity(${a.toFixed(3)})`;
+    });
+    if (R >= 0) CHROME.forEach((el) => {
+      const l = R >= farFrom(el) ? 'day' : 'night';
+      if (el.dataset.light !== l) { el.dataset.light = l; if (el === btn) ui.colours(); }
+    });
+  }
+  // the resting state, at once: no front, the field all night or all day
+  function rest(day) {
+    E.p = day ? 1 : 0; ui.setP(E.p);
+    applyMode(day);
+    field?.day(day);
+    document.querySelectorAll(TEXT).forEach((el) => { el.style.filter = ''; delete el.dataset.light; });
+    CHROME.forEach((el) => delete el.dataset.light);
+    ui.colours();
+  }
+  function go(day) {
+    E.to = day ? 1 : 0;
+    label(day);
+    try { localStorage.setItem('pec-mode', day ? 'day' : 'night'); } catch {}
+    E.tw?.kill();
+    if (reduce) {
+      // reduced motion: a 200 ms crossfade, no travel and no front
+      ui.setP(E.to); E.p = E.to;
+      const fade = { d: day ? 0 : 1 };
+      E.tw = gsap.to(fade, { d: day ? 1 : 0, duration: 0.2, ease: 'none',
+        onUpdate: () => { field?.eclipse({ day: fade.d, dim: 0, front: [0, 0, 0, 1] }); if ((fade.d >= 0.5) !== (root.dataset.mode === 'day')) applyMode(fade.d >= 0.5); },
+        onComplete: () => rest(day) });
+      return;
+    }
+    // from wherever p is now, so a click mid-way turns the eclipse back without a jump
+    E.tw = gsap.to(E, { p: E.to, duration: 1.8 * Math.abs(E.to - E.p), ease: 'none', onUpdate: frame, onComplete: () => rest(day) });
+  }
+  let saved = null; try { saved = localStorage.getItem('pec-mode'); } catch {}
+  label(saved === 'day'); E.to = saved === 'day' ? 1 : 0;
+  rest(saved === 'day');
+  btn.addEventListener('click', () => go(E.to < 0.5));
+  // for checking frames by hand: ?eclipse in the address shows window.pecEclipse.set(p)
+  if (/[?&]eclipse\b/.test(location.search)) window.pecEclipse = { set(p) { E.tw?.kill(); E.p = p; frame(); }, go, E };
 }
 
 function revealAll() { document.documentElement.classList.add('is-ready', 'is-still'); }

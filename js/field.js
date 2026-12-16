@@ -266,7 +266,9 @@ uniform vec4 uLens[3];
 uniform vec4 uLensP[3];
 uniform vec3 uPal[5];
 uniform vec3 uInk, uBg, uAccent;
-uniform float uDay;           // 0 night, 1 day: light on black becomes ink on paper
+uniform float uDay;           // 0 night, 1 day, all at once (the saved mode, reduced motion)
+uniform vec4 uFront;          // the eclipse's daylight front: centre x, y (device px), radius, width of its edge
+uniform float uDim;           // 0 to 1: the night darkening as the Earth covers the Sun
 uniform vec3 uPaper;
 uniform sampler2D uEarth, uLights;
 uniform vec4 uGlobe;          // centre x, y, radius (device px), visibility
@@ -459,14 +461,22 @@ void main(){
     lc += uInk*(ring*0.6 + tick*0.2);
     col = mix(col, lc, L.w);
   }
-  if (uDay > 0.001) {
+  // the eclipse: the night dims as the Earth covers the Sun, then daylight spreads from the toggle,
+  // dot by dot on the 5 px screen: each dot turns when the front's edge passes its own random threshold
+  vec3 raw = col;
+  col = uBg + (col - uBg)*(1.0 - 0.6*uDim);
+  vec2 dcell = floor(px/(5.0*uDpr));
+  float dh = fract(sin(dot(dcell, vec2(41.31, 289.17)))*43758.5453);
+  float reach = clamp((uFront.z - length((dcell + 0.5)*5.0*uDpr - uFront.xy))/max(uFront.w, 1.0), 0.0, 1.0);
+  float dayHere = max(uDay, step(dh, reach)*step(0.0001, reach));
+  if (dayHere > 0.001) {
     // the style sheet's light mode: each dot printed on paper in its own colour at full strength, by how much light it had
-    vec3 e = max(col - uBg, 0.0);
+    vec3 e = max(raw - uBg, 0.0);
     float l = max(max(e.r, e.g), e.b);
     vec3 ink = e/max(l, 1e-4);
     float sat = (l - min(min(e.r, e.g), e.b))/max(l, 1e-4);
     ink = mix(vec3(0.071, 0.094, 0.239), ink, smoothstep(0.15, 0.5, sat));   // greys (the code) print in the sheet's ink
-    col = mix(col, mix(uPaper, ink, smoothstep(0.01, 0.28, l)), uDay);
+    col = mix(col, mix(uPaper, ink, smoothstep(0.01, 0.28, l)), dayHere);
   }
   o = vec4(col, 1.0);
 }`;
@@ -514,7 +524,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
   }
 
   const S = {
-    dayNow: 0, dayTo: 0,
+    dayAll: 0, dim: 0, front: [0, 0, 0, 1],
     W: 0, H: 0, dpr: 1, time: 0,
     modeA: 0, modeB: 0, mix: 1, focusA: [0, 0], focusB: [0, 0],
     phi: 137.508, turns: 9, flow: 1, scale: 1, feed: 0.0545, kill: 0.062,
@@ -691,8 +701,8 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.uniform4fv(u.uLens, L); gl.uniform4fv(u.uLensP, LP);
     gl.uniform3fv(u.uPal, new Float32Array(S.pal.flat()));
     gl.uniform3f(u.uInk, 0.94, 0.93, 0.89); gl.uniform3f(u.uBg, 0.018, 0.024, 0.036); gl.uniform3f(u.uAccent, 0.965, 0.79, 0.27);
-    S.dayNow += (S.dayTo - S.dayNow) * 0.08; if (Math.abs(S.dayTo - S.dayNow) < 0.002) S.dayNow = S.dayTo;
-    gl.uniform1f(u.uDay, S.dayNow); gl.uniform3f(u.uPaper, 0.941, 0.929, 0.894);
+    gl.uniform1f(u.uDay, S.dayAll); gl.uniform1f(u.uDim, S.dim); gl.uniform4f(u.uFront, ...S.front);
+    gl.uniform3f(u.uPaper, 0.941, 0.929, 0.894);
     // the planet shows wherever the earth scene is on screen
     const wB = S.modeB === 0 ? S.mix : 0, wA = S.modeA === 0 && S.mix < 1 ? 1 - S.mix : 0;
     const want = earthTex ? Math.max(wA, wB) : 0;
@@ -710,7 +720,10 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
 
   return {
     reseed: () => rdA && seedRD(0),
-    day: (on, immediate) => { S.dayTo = on ? 1 : 0; if (immediate) S.dayNow = S.dayTo; },
+    // the saved mode, at once: all day or all night, no front
+    day: (on) => { S.dayAll = on ? 1 : 0; S.dim = 0; S.front = [0, 0, 0, 1]; },
+    // the eclipse in motion (main.js drives it from one progress value): front in device px, y counted from the bottom
+    eclipse: ({ front, dim, day }) => { if (front) S.front = front; if (dim != null) S.dim = dim; if (day != null) S.dayAll = day; },
     state: S, resize, render, buildCode, loadEarth,
     hasGrowth: !!P.rd,
     // name: one of SCENES or a specimen id. Resolves once a specimen has loaded.
