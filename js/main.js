@@ -10,7 +10,8 @@ import { createSections } from './sections.js';
 
 const SCENE_LABEL = { earth: 'Earth', dunes: 'Dunes', phyllotaxis: 'Leaf spiral', growth: 'Growth', glacier: 'Ice', forest: 'Forest', traffic: 'Traffic', clouds: 'Clouds' };
 const spec = (n) => SPECIMENS.find((x) => x.id === n);
-const paletteFor = (n) => SCENE_PALETTE[n] || spec(n)?.palette || 'potentials';
+// by day every picture wears the full scale (the style sheet's light mode: the five colours on paper)
+const paletteFor = (n) => (document.documentElement.dataset.mode === 'day' ? 'potentials' : SCENE_PALETTE[n] || spec(n)?.palette || 'potentials');
 const labelFor = (n) => SCENE_LABEL[n] || spec(n)?.label || n;
 
 const { gsap, ScrollTrigger, SplitText, Lenis } = window;
@@ -179,8 +180,9 @@ async function boot() {
     field.day(day, immediate);
     modeBtn.querySelector('span').textContent = day ? 'Night' : 'Day';
     modeBtn.setAttribute('aria-label', day ? 'Switch to night mode' : 'Switch to day mode');
-    themeMeta?.setAttribute('content', day ? '#f1eee7' : '#05070b');
+    themeMeta?.setAttribute('content', day ? '#f0ede4' : '#05070b');
     try { localStorage.setItem('pec-mode', day ? 'day' : 'night'); } catch {}
+    if (current && !paletteOverride) field.palette(paletteFor(override || current.name));
   }
   let saved = null; try { saved = localStorage.getItem('pec-mode'); } catch {}
   setMode(saved === 'day', true);

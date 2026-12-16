@@ -59,8 +59,9 @@ To bring edits home: read the collection, write each text into content.md and in
 ## Day mode
 
 **Day / Night** in the top bar switches the page to paper and ink; the choice is remembered in the browser (`pec-mode`).
-The field is drawn the same way and printed at the end of the screen shader: every dot keeps its hue, deepened, as ink on paper (`uDay`, `uPaper` in field.js), eased over about half a second.
-The stylesheet's colours run through `--ground-rgb` and `--ink-rgb`, so day mode is one block of overrides; accents move from gold to the palette's deepest colour, since gold does not read on paper.
+Day mode follows the Potentialˢ style sheet's light mode (`designsystem/2-style-sheet/build/src/palette.ts`): its paper #F0EDE4, its indigo-black ink #12183D, and every picture in the full five-colour scale (indigo, purple, red, orange, yellow), whatever its night palette.
+The field is drawn the same way and printed at the end of the screen shader: every dot is printed on paper in its own colour at full strength, by how much light it had, and greys (the code) print in the ink (`uDay`, `uPaper` in field.js), eased over about half a second.
+The stylesheet's colours run through `--ground-rgb` and `--ink-rgb`, so day mode is one block of overrides; accents take the palette's indigo, since gold does not read on paper.
 
 ## Phones
 
