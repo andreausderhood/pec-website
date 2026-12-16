@@ -460,12 +460,13 @@ void main(){
     col = mix(col, lc, L.w);
   }
   if (uDay > 0.001) {
-    // each dot keeps its hue, deepened, and is printed on paper by how much light it had
+    // the style sheet's light mode: each dot printed on paper in its own colour at full strength, by how much light it had
     vec3 e = max(col - uBg, 0.0);
     float l = max(max(e.r, e.g), e.b);
-    vec3 ink = e/max(l, 1e-4)*0.6;
-    ink = mix(ink, vec3(0.07, 0.07, 0.1), 0.25);
-    col = mix(col, mix(uPaper, ink, clamp(l*1.35, 0.0, 1.0)), uDay);
+    vec3 ink = e/max(l, 1e-4);
+    float sat = (l - min(min(e.r, e.g), e.b))/max(l, 1e-4);
+    ink = mix(vec3(0.071, 0.094, 0.239), ink, smoothstep(0.15, 0.5, sat));   // greys (the code) print in the sheet's ink
+    col = mix(col, mix(uPaper, ink, smoothstep(0.01, 0.28, l)), uDay);
   }
   o = vec4(col, 1.0);
 }`;
@@ -691,7 +692,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.uniform3fv(u.uPal, new Float32Array(S.pal.flat()));
     gl.uniform3f(u.uInk, 0.94, 0.93, 0.89); gl.uniform3f(u.uBg, 0.018, 0.024, 0.036); gl.uniform3f(u.uAccent, 0.965, 0.79, 0.27);
     S.dayNow += (S.dayTo - S.dayNow) * 0.08; if (Math.abs(S.dayTo - S.dayNow) < 0.002) S.dayNow = S.dayTo;
-    gl.uniform1f(u.uDay, S.dayNow); gl.uniform3f(u.uPaper, 0.945, 0.933, 0.906);
+    gl.uniform1f(u.uDay, S.dayNow); gl.uniform3f(u.uPaper, 0.941, 0.929, 0.894);
     // the planet shows wherever the earth scene is on screen
     const wB = S.modeB === 0 ? S.mix : 0, wA = S.modeA === 0 && S.mix < 1 ? 1 - S.mix : 0;
     const want = earthTex ? Math.max(wA, wB) : 0;

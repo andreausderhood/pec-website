@@ -282,13 +282,14 @@ main { position: relative; z-index: 1; }
 .mode-toggle:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .mode-toggle i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 html[data-mode="day"] {
-  --ground-rgb: 241, 238, 231;
-  --ink-rgb: 18, 19, 26;
-  --bg: #f1eee7;
-  --ink: #12131a;
-  --ink-2: rgba(18, 19, 26, 0.74);
-  --ink-3: rgba(18, 19, 26, 0.52);
-  --line: rgba(18, 19, 26, 0.18);
+  /* the style sheet's light mode: its paper and its indigo-black ink (designsystem/2-style-sheet/build/src/palette.ts) */
+  --ground-rgb: 240, 237, 228;
+  --ink-rgb: 18, 24, 61;
+  --bg: #f0ede4;
+  --ink: #12183d;
+  --ink-2: #454b6e;
+  --ink-3: rgba(18, 24, 61, 0.6);
+  --line: rgba(18, 24, 61, 0.2);
   --gold: var(--p1);
   --accent: var(--p1);
   color-scheme: light;
@@ -296,7 +297,7 @@ html[data-mode="day"] {
 html[data-mode="day"] .eyebrow, html[data-mode="day"] .kicker, html[data-mode="day"] .strand-n,
 html[data-mode="day"] .ov-n { color: var(--p1); }
 html[data-mode="day"] .top-link[aria-current="true"]::before, html[data-mode="day"] .rail-mark[aria-current="true"]::before { background: var(--p1); }
-html[data-mode="day"] ::selection { background: var(--p1); color: #f1eee7; }
+html[data-mode="day"] ::selection { background: var(--p1); color: #f0ede4; }
 
 /* ---------- the plate caption: figure, name, field (js/main.js) ---------- */
 .plate-cap { position: fixed; z-index: 5; right: var(--pad); bottom: 22px; margin: 0; max-width: min(46ch, 50vw); display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 3px;
