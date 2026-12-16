@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Specimen sheet (preview tool)</title>
+<style>body{background:#000;color:#ccc;font:11px monospace;display:flex;flex-wrap:wrap;gap:8px;margin:8px}figure{margin:0}canvas{width:225px;height:300px;display:block}</style>
+<script type="module">
+import { SPECIMENS, loadSpecimen } from '../js/specimens.js';
+const big = document.createElement('canvas'); big.width = 900; big.height = 1200;
+const items = [];
+for (const s of SPECIMENS) {
+  const f = document.createElement('figure'); const c = document.createElement('canvas'); c.width = 225; c.height = 300;
+  const cap = document.createElement('figcaption'); cap.textContent = s.id;
+  f.append(c, cap); document.body.append(f);
+  items.push({ s, c, inst: await loadSpecimen(s.id) });
+}
+let t = 0;
+function frame() {
+  t += 0.05;
+  for (const it of items) {
+    const ok = it.inst.draw(big, t);
+    it.c.getContext('2d').drawImage(big, 0, 0, 225, 300);
+    if (!ok) it.c.style.outline = '1px solid red';
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>

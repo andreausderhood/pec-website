@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Atlas 3D sheet (preview tool)</title>
+<base href="/fui-dashboards/src/library/"><!-- the plates fetch ./data and ./models relative to the page -->
+<!-- Every 3D plate of the atlas, drawn the way the site would draw it: texture mode, greys on black.
+     Serve the workspaces folder (python3 -m http.server 4320 --directory .. from planet-earth-corp),
+     then open http://127.0.0.1:4320/planet-earth-corp/website-v3/tools/atlas-3d-sheet.html.
+     Pick a style with #style, for example #surface-cloud. -->
+<style>body{background:#000;color:#aaa;font:10px monospace;display:flex;flex-wrap:wrap;gap:6px;margin:6px}figure{margin:0;width:150px}canvas{width:150px;height:200px;display:block}figcaption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
+<script type="module">
+const LIB = '/fui-dashboards/src/library/';
+const { applyKitTheme, getTokens } = await import(LIB + 'plate-kit.js');
+const GREYS = ['#3a3a3a', '#626262', '#8f8f8f', '#c2c2c2', '#ffffff'];
+const GROUND = { night: true, transparent: false, bg: '#000000', card: '#000000', text: '#777777', mute: '#555555', hair: '#555555', rim: '#777777' };
+const style = location.hash.slice(1) || 'auto';
+const sets = [
+  ['plates/plates-3d-earth.js', 'EARTH_3D_PLATES'], ['plates/plates-3d-hero.js', 'HERO_3D_PLATES'],
+  ['plates/plates-3d-collection.js', 'COLLECTION_3D_PLATES'], ['plates/generated3d/manifest3d.js', 'GENERATED_3D_PLATES'],
+  ['plates/plates-3d-scans.js', 'SCANS_3D_PLATES'],
+];
+const items = [];
+for (const [f, name] of sets) {
+  const m = await import(LIB + f);
+  for (const p of m[name]) {
+    const fig = document.createElement('figure'); const c = document.createElement('canvas'); c.width = 450; c.height = 600;
+    const cap = document.createElement('figcaption'); cap.textContent = `${p.id} ${p.latin || p.title || ''}`;
+    fig.append(c, cap); document.body.append(fig);
+    items.push({ p, c, cap, inst: p.create(1), ms: [] });
+  }
+}
+let t = 2;
+function frame() {
+  t += 0.04;
+  applyKitTheme(GREYS, GROUND, true, false);
+  for (const it of items) {
+    const ctx = it.c.getContext('2d');
+    try {
+      const t0 = performance.now();
+      it.inst.render(ctx, getTokens(true), t, it.p.paramDefault, true, {}, null, style);
+      it.ms.push(performance.now() - t0); if (it.ms.length > 20) it.ms.shift();
+    } catch (e) { it.cap.textContent = 'ERR ' + it.p.id; it.c.style.outline = '1px solid red'; it.err = String(e); }
+  }
+  window.TIMES = items.map((it) => [it.p.id, it.ms.length ? Math.max(...it.ms.slice(-10)) : -1, it.err || '']);
+  setTimeout(() => requestAnimationFrame(frame), 120);
+}
+frame();
+</script>
