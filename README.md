@@ -21,7 +21,7 @@ Each section names its scene in `data-scene`: a drawn field (earth, dunes, phyll
 Specimens are plates from the Nature / Code asset atlas in `workspaces/fui-dashboards`, copied into `specimens/` and listed in `js/specimens.js`.
 Each is drawn in greys in its full-field texture mode, and the field recolours it with the live palette.
 To add one, add a line to `SPECIMENS`, then run `python3 tools/sync_specimens.py`, which copies the listed plates and their helpers fresh from the atlas and names the atlas plates not used yet (`--check` only reports).
-`tools/specimens.html` shows every listed specimen side by side; `tools/atlas-sheet.html` shows every atlas plate the site does not use yet, served from the workspaces folder (`python3 -m http.server 4320 --directory ..` from `planet-earth-corp`, then `http://127.0.0.1:4320/planet-earth-corp/website-v3/tools/atlas-sheet.html`).
+`tools/specimens.html` shows every listed specimen side by side; `tools/atlas-sheet.html` shows every atlas plate the site does not use yet, served from the workspaces folder (`python3 -m http.server 4320 --directory ..` from `pec-website`, then `http://127.0.0.1:4320/pec-website/tools/atlas-sheet.html`).
 The hero and contact sections carry a turning Earth in high definition, drawn in the screen pass from `img/earth.jpg` (height, land and clouds in R, G and B) and `img/earth-lights.jpg` (city lights on the night side).
 Both maps are built by `tools/build_earth.py` from public sources: height, clouds and city lights from NASA Earth Observatory (Blue Marble: Next Generation topography from GEBCO data, Blue Marble clouds by Reto Stöckli, Black Marble 2016), land outlines from Natural Earth (public domain, `data/earth-coast.json`). NASA asks to be named as the source; the footer does.
 The header logo is the signet from `img/signet.svg`; a small canvas over its disc turns the continents with the big planet.
@@ -49,10 +49,10 @@ Arrow keys, Page Up/Down and Space step one section.
 A slim index on the left edge marks each section; the current one is gold, and a click goes there.
 A Sections overview (cards you dive into) was tried on 16 December and dropped as one step too much.
 
-## Hosted review copy (Claude artifact)
+## Hosting
 
-A private copy runs at https://claude.ai/artifact/TSVB2QdUugNFwubT9h4XQA for Erika's feedback (tools/, README and content.md are not published).
-`js/edit.js` adds an **Edit text** button there only (it needs the artifact's database; locally nothing shows).
+The site is served by GitHub Pages from this repository's `main` branch, at https://andreausderhood.github.io/pec-website/.
+A private review copy also runs as a Claude artifact; `js/edit.js` adds an **Edit text** button there only (it needs the artifact's database; locally nothing shows).
 Each edit is saved as one document per content key in the collection `edits`: `{ key, text, original, at }`, with the same keys as `data-c` and content.md.
 To bring edits home: read the collection, write each text into content.md and index.html under its key, then clear the collection.
 

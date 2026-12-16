@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-ATLAS = SITE.parent.parent / "fui-dashboards" / "src" / "library"
+ATLAS = SITE.parent / "fui-dashboards" / "src" / "library"
 HELPERS = ["plate-kit.js", "palettes.js", "facts-ledger.js"]
 HELPERS_3D = ["three-stage.js", "overt-engine.js", "vendor/three.module.min.js", "vendor/three.core.min.js",
               "vendor/GLTFLoader.js", "vendor/BufferGeometryUtils.js", "data/earth-coast.json"]
