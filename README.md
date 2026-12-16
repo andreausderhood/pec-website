@@ -59,7 +59,14 @@ To bring edits home: read the collection, write each text into content.md and in
 
 ## Day mode
 
-**Day / Night** in the top bar switches the page to paper and ink; the choice is remembered in the browser (`pec-mode`).
+The toggle in the top bar switches the page to paper and ink; the choice is remembered in the browser (`pec-mode`) and set at once on load, without animation.
+The toggle is an eclipse (`js/eclipse.js`): night is the Earth standing in front of the Sun, and the disc in the knob is our Earth, a lit crescent in the site's dot screen with the continents turning.
+Everything in the knob is drawn as dots, the small shapes laid in rings so they read round.
+One progress value p (0 night, 1 day) drives the whole switch, 1.8 seconds, and day to night plays it backwards; a click mid-way turns back from where it is.
+Up to p 0.38 the knob moves to the centre, the crescent closes into a ring and the field dims to about 40 %; 0.38 to 0.62 is totality (black disc, gold ring and corona, one bead); then sparks grow into rays and the daylight spreads from the knob, dot by dot on the 5 px screen (`uFront`, `uDim` in the field's SCREEN pass), while the knob ends left as a small ink sun.
+The text fades low before totality and each block comes back once the light has passed all of it; while the toggle moves, each block wears the colours of the light under it (`data-light`), so text is never dark on dark or light on light.
+Reduced motion gets a 200 ms crossfade; without WebGL the toggle still moves and the page colours cross over.
+To check frames by hand, open `tools/eclipse-check.html?w=1440` (or `?w=390`) and call `set(0.5)` or `go(true)` in the console.
 Day mode follows the Potentialˢ style sheet's light mode (`designsystem/2-style-sheet/build/src/palette.ts`): its paper #F0EDE4, its indigo-black ink #12183D, and every picture in the full five-colour scale (indigo, purple, red, orange, yellow), whatever its night palette.
 The field is drawn the same way and printed at the end of the screen shader: every dot is printed on paper in its own colour at full strength, by how much light it had, and greys (the code) print in the ink (`uDay`, `uPaper` in field.js), eased over about half a second.
 The stylesheet's colours run through `--ground-rgb` and `--ink-rgb`, so day mode is one block of overrides; accents take the palette's indigo, since gold does not read on paper.
