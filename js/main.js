@@ -55,7 +55,7 @@ async function boot() {
     const a = innerWidth / innerHeight;
     const f = focusRaw(side, a);
     // with the parameters open beside the page, the picture moves into the space that is left
-    if (panelOpen && innerWidth > 760) f[0] -= Math.min(460, innerWidth - 24) / Math.min(innerWidth, innerHeight);
+    if (panelOpen && innerWidth > 760) f[0] -= Math.min(460, innerWidth * 0.44) / Math.min(innerWidth, innerHeight);
     return f;
   }
   function focusRaw(side, a) {
@@ -73,7 +73,7 @@ async function boot() {
   const navLinks = [...document.querySelectorAll('.top-link')];
   const sceneLabel = document.querySelector('.gh-toggle-scene');
   let gh = null; let nav = null;
-  function showScene(n) { sceneLabel.textContent = labelFor(n); if (gh) gh.setScene(n); caption(n); }
+  function showScene(n) { if (sceneLabel) sceneLabel.textContent = labelFor(n); if (gh) gh.setScene(n); caption(n); }
 
   // ----- the plate caption: what the picture is, set small in the corner like a figure in an atlas
   // (specimens carry their Latin name and field; the drawn scenes are described plainly, with no source claimed)
