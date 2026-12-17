@@ -22,13 +22,13 @@ lead: Planet Earth Corp is a multi-year inquiry into a simple gap: every busines
 
 ## context
 heading: Context
-text-1: Our economic system is built on a blind spot: it prices what it sells, not the planetary extraction and damage it leaves behind.
-text-2: Yet corporations are not laws of nature. They are legal fictions: shared inventions that shape what we value and what we dare to build. Rather than inventing a new economy from scratch, we ask what happens when we change who the existing one works for. We explore legal fictions as design material, because we believe we can be the architects of our own futures.
+text-1: Our economic system is built on a blind spot: it prices what it sells, not the planetary extraction and damage it leaves behind. Yet corporations are not laws of nature. They are legal fictions: shared inventions that shape what we value and what we dare to build.
+text-2: Rather than inventing a new economy from scratch, we ask what happens when we change who the existing one works for. We explore legal fictions as design material, because we believe we can be the architects of our own futures.
 
 ## method
 heading: Method
-text-1: We ask how design can shape realities by making the invisible visible, experienceable, and tangible.
-text-2: As an independent R&D practice, we unite sensory and digital-fabrication research with circular industrial design. We take planetary data out of screens and turn it into physical objects you can hold, so the origin of a thing, its material, its data, and its process can be felt directly.
+text-1: We ask how design can shape realities by making the invisible visible, experienceable, and tangible. As an independent R&D practice, we unite sensory and digital-fabrication research with circular industrial design.
+text-2: We take planetary data out of screens and turn it into physical objects you can hold, so the origin of a thing, its material, its data, and its process can be felt directly.
 
 ## team
 heading: Team

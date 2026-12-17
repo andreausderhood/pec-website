@@ -408,3 +408,7 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
   .person .portrait { width: 76px; }
   .person-bio { grid-column: 1 / -1; margin: 0; max-width: none; }
 }
+
+/* the words decode out of the code: a line never re-wraps while its letters change */
+.ln { white-space: nowrap; }
+.ch.is-code { color: var(--p5, #f6c944); opacity: 0.55; }

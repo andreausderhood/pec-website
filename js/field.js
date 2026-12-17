@@ -307,6 +307,7 @@ uniform float uSpin;
 uniform vec4 uGlitch;         // band centre y, half height, shift, strength
 uniform float uGlitchSeed;
 uniform sampler2D uTitle, uTitleMask, uSym;
+uniform float uCellW;
 uniform vec4 uTitleR;         // the title's box: left, bottom, right, top (device px)
 uniform float uTitleA;        // how much of it shows
 out vec4 o;
@@ -338,6 +339,30 @@ vec2 codeAt(vec2 px){
   return vec2(ink, row == uCursor[pane] ? 1.0 : 0.0);
 }
 
+// the code as the title sees it: per character cell, the first of a few lines (5 rows apart) that has a glyph there
+float cellInk(float rowTop, float x0){
+  float n = 0.0;
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 2; i++) {
+    vec2 q = vec2(x0 + uCellW*(0.25 + 0.25*float(j)), rowTop + uCellH*(0.3 + 0.22*float(i)));
+    n += texelFetch(uCode, ivec2(clamp(q, vec2(0.0), uRes - 1.0)), 0).a;
+  }
+  return n;
+}
+float codeTitle(vec2 px){
+  float yTop = uRes.y - 1.0 - px.y;
+  int pane = int(px.x/uPaneW) % 4;
+  float off = floor(uTime*uSpeed[pane]*uDpr);
+  float ty = mod(yTop + off, uCodeH);
+  float rowTop = floor(ty/uCellH)*uCellH, fy = ty - rowTop;
+  float paneX = floor(px.x/uPaneW)*uPaneW;
+  float x0 = paneX + floor((px.x - paneX)/uCellW)*uCellW;
+  for (int k = 0; k < 8; k++) {
+    float rt = mod(rowTop + float(k*3)*uCellH, uCodeH - uCellH);
+    if (cellInk(rt, x0) > 0.4) return texelFetch(uCode, ivec2(int(clamp(px.x, 0.0, uRes.x-1.0)), int(rt + fy)), 0).a;
+  }
+  return 0.0;
+}
+
 vec2 fieldAt(vec2 px){ return texture(uField, px/uRes).rg; }
 
 // the title at a device pixel: the letters lift the code a little, their growth lifts it more
@@ -347,7 +372,15 @@ float titleAt(vec2 p){
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
   float m = texture(uTitleMask, uv).r;
   float b = texture(uTitle, uv).g;
-  return uTitleA*m*(0.75 + 0.25*smoothstep(0.1, 0.3, b));
+  return uTitleA*m*(0.85 + 0.15*smoothstep(0.1, 0.3, b));
+}
+
+// 1 inside the title's box (with a soft edge), 0 outside: the code between the letters runs quieter there
+float titleBox(vec2 p){
+  if (uTitleA < 0.002) return 0.0;
+  vec2 e = vec2(min(p.x - uTitleR.x, uTitleR.z - p.x), min(p.y - uTitleR.y, uTitleR.w - p.y));
+  float s = 36.0*uDpr;
+  return uTitleA*smoothstep(-s, s, e.x)*smoothstep(-s, s, e.y);
 }
 
 vec3 lensContent(int mode, vec2 c, vec2 rel, float zoom){
@@ -461,16 +494,20 @@ void main(){
   vec2 cc = (floor(px/pitch) + 0.5)*pitch;
   vec2 fc = fieldAt(cc);
   // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
-  float tc = titleAt(cc);
-  float fx = clamp(max(fc.x + 0.55*tc*(1.0 - fc.x), 0.95*tc), 0.0, 1.0);   // every dot inside the letters, even where the picture is dark
+  float fx = fc.x;
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
-  col += mix(rampM(fc.y, cc), mix(ramp(0.9), uInk, 0.35), 0.6*tc)*hd*(0.6*mix(0.25, 1.0, max(clr, tc)) + 0.4*tc);
+  col += rampM(fc.y, cc)*hd*0.6*mix(0.25, 1.0, clr);
+  // the section's title is written in the running code itself: around its letters the code goes quiet,
+  // inside them every empty character cell is filled from a nearby line of the same pane, so the word is code too
+  float tt = titleAt(px), tb = titleBox(px);
+  a *= 1.0 - 0.7*tb;
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
-  // and the code inside its letters brightens and takes the palette's warm end: no letter is drawn,
-  // the picture and the code are only lit differently there, so the word is found when you look for it
-  float tt = titleAt(px);
-  if (tt > 0.0) col = mix(col, mix(uInk, ramp(0.9), 0.4), clamp(code.x*1.4, 0.0, 1.0)*tt*0.95);
+  if (tt > 0.0) {
+    // like a selection in an editor: a faint highlight behind the code, the code in it brighter
+    col += mix(rampM(0.3, px), uInk, 0.3)*0.2*tt;
+    col = mix(col, mix(uInk*0.95, rampM(0.85, px), 0.25), codeTitle(px)*tt*0.9);
+  }
   if (g > 0.0) {                                          // colour fringes at the tear
     col.r += codeAt(cpx + vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[2].r;
     col.b += codeAt(cpx - vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[0].b;
@@ -600,7 +637,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     specA: null, specB: null, specT: 0, specTick: 0,
     spin: 0, globeA: 0, glitch: [0, 0, 0, 0], glitchSeed: 0,
     rects: [], lenses: [], pulse: 0, beat: 0, cursor: [0, 0, 0, 0], rows: 1,
-    seed: null, paneW: 1, cellH: 16, codeH: 1, speeds: [3, 5, 2.5, 6],
+    seed: null, paneW: 1, cellW: 8, cellH: 16, codeH: 1, speeds: [3, 5, 2.5, 6],
     lines,
   };
   let codeTex, fieldRT, rdA, rdB, codeCanvas;
@@ -619,7 +656,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
   })();
 
   // the title: one word, its letters as a mask, and the growth inside them
-  const T = { key: '', a: 0, want: 0, rect: [0, 0, 0, 0], steps: 0, n: 0 };
+  const T = { key: '', a: 0, want: 0, wait: 0, rect: [0, 0, 0, 0], steps: 0, n: 0 };
   let tA = null, tB = null, tMask = null, tCanvas = null;
   function setTitle(spec) {
     if (!P.trd) return;
@@ -630,6 +667,8 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     const key = `${word}|${Math.round(cx)},${Math.round(cy)}|${Math.round(maxW)}x${Math.round(maxH)}`;
     if (key === T.key) return;
     T.key = key;
+    // a new title comes after the words: it waits while they decode, then lights up in the code
+    T.a = 0; T.wait = spec.delay ?? 0.9;
     tCanvas = tCanvas || document.createElement('canvas');
     const mc = tCanvas.getContext('2d');
     mc.font = `${weight} 100px ${family}`;
@@ -751,7 +790,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
         ctx.fillText(L[n].slice(0, cols - 6), x0 + cw * 6, r * ch + 2 * dpr);
       }
     }
-    S.paneW = paneW; S.cellH = ch; S.codeH = rows * ch; S.rows = rows;
+    S.paneW = paneW; S.cellW = cw; S.cellH = ch; S.codeH = rows * ch; S.rows = rows;
     if (codeTex) gl.deleteTexture(codeTex);
     codeTex = tex(w, h, { filter: gl.NEAREST });
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -811,7 +850,8 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     if (S.mix < 1 && S.modeA === SPECIMEN_MODE && S.specA && due(S.specA, slot[0])) drawSlot(0, S.specA);
     if (needRD) for (let i = 0; i < rdSteps; i++) stepRD();
     // the title grows until it has filled its letters, then holds still and costs nothing
-    T.a += (T.want - T.a) * Math.min(1, dt * 2.5);
+    if (T.wait > 0 && T.want > 0) T.wait -= dt;
+    else T.a += (T.want - T.a) * Math.min(1, dt * 1.6);
     if (tA && T.a > 0.002 && T.steps < 2400) for (let i = 0; i < Math.max(rdSteps, 2) + 4; i++) stepTitle();
 
     // pass 1: the field
@@ -838,7 +878,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fieldRT.t); gl.uniform1i(u.uField, 1);
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform1f(u.uTime, S.time); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uPulse, S.pulse); gl.uniform1f(u.uBeat, S.beat);
-    gl.uniform1f(u.uPaneW, S.paneW); gl.uniform1f(u.uCodeH, S.codeH); gl.uniform1f(u.uCellH, S.cellH);
+    gl.uniform1f(u.uPaneW, S.paneW); gl.uniform1f(u.uCodeH, S.codeH); gl.uniform1f(u.uCellH, S.cellH); gl.uniform1f(u.uCellW, S.cellW);
     gl.uniform4f(u.uSpeed, ...S.speeds); gl.uniform4f(u.uCursor, ...S.cursor);
     const rects = new Float32Array(24); const rn = Math.min(6, S.rects.length);
     for (let i = 0; i < rn; i++) { const r = S.rects[i]; rects.set([r.left * dpr, (H - r.bottom) * dpr, r.right * dpr, (H - r.top) * dpr], i * 4); }

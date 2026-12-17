@@ -99,6 +99,7 @@ async function boot() {
   // a scene or colours picked in the parameters hold until the reader reaches the next section,
   // then the page takes over again; every other setting keeps running as it was
   let current = null; let override = null; let paletteOverride = null;
+  let morphFrom = 0; const scrollPos = () => window.scrollY;
   const navLinks = [...document.querySelectorAll('.top-link')];
   const sceneLabel = document.querySelector('.gh-toggle-scene');
   let gh = null; let nav = null;
@@ -106,6 +107,7 @@ async function boot() {
 
   function apply(sec) {
     const moved = current && current !== sec;
+    if (moved) morphFrom = scrollPos();
     current = sec;
     titleFor(sec);
     navLinks.forEach((a) => {
@@ -160,7 +162,7 @@ async function boot() {
     }));
   }
   sections.forEach((s) => ScrollTrigger.create({
-    trigger: s.el, start: 'top 55%', end: 'bottom 55%',
+    trigger: s.el, start: 'top 78%', end: 'bottom 78%',
     onToggle: (self) => { if (self.isActive) apply(s); },
   }));
 
@@ -178,17 +180,36 @@ async function boot() {
 
   // ----- text: words rise out of the code
   if (!reduce) {
-    document.querySelectorAll('[data-split]').forEach((el) => {
-      const split = new SplitText(el, { type: 'lines', linesClass: 'ln' });
-      gsap.from(split.lines, {
-        y: 10, opacity: 0, duration: 1.1, ease: 'power2.out', stagger: 0.06,
-        scrollTrigger: { trigger: el, start: 'top 85%' },
-      });
+    // the words decode out of the code: each letter runs through code characters, then settles, left to right
+    const GLYPHS = '{}[]();=<>/*+-_#$£¥₿01|:.&%';
+    const decoders = [];
+    document.querySelectorAll('[data-split], [data-reveal], .person-bio').forEach((el) => {
+      if (el.closest('[hidden]')) return;
+      const split = new SplitText(el, { type: 'lines,chars', linesClass: 'ln', charsClass: 'ch' });
+      let chars = split.chars.map((c) => ({ el: c, t: c.textContent }));
+      // a new width wraps the lines anew (they never wrap by themselves while decoding)
+      addEventListener('resize', () => { clearTimeout(el._rs); el._rs = setTimeout(() => {
+        cancelAnimationFrame(el._dec); split.revert(); split.split(); chars = split.chars.map((c) => ({ el: c, t: c.textContent }));
+      }, 260); });
+      const run = () => {
+        const n = chars.length, start = performance.now(), dur = Math.min(1.5, 0.5 + n * 0.006) * 1000;
+        const at = chars.map((c, i) => (i / n) * dur * 0.7 + Math.random() * dur * 0.3);
+        cancelAnimationFrame(el._dec);
+        const step = (now) => {
+          const e = now - start; let open = 0;
+          chars.forEach((c, i) => {
+            if (c.t.trim() === '') return;
+            if (e >= at[i]) { if (c.el.textContent !== c.t) { c.el.textContent = c.t; c.el.classList.remove('is-code'); } return; }
+            open++;
+            if ((now / 55 | 0) % 2 === i % 2 || c.el.textContent === c.t) { c.el.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; c.el.classList.add('is-code'); }
+          });
+          if (open) el._dec = requestAnimationFrame(step);
+        };
+        el._dec = requestAnimationFrame(step);
+      };
+      decoders.push(run);
+      ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'bottom 15%', onEnter: run, onEnterBack: run });
     });
-    document.querySelectorAll('[data-reveal]').forEach((el) => gsap.from(el, {
-      y: 8, opacity: 0, duration: 1.1, ease: 'power2.out',
-      scrollTrigger: { trigger: el, start: 'top 88%' },
-    }));
     document.querySelectorAll('.strand-n').forEach((el) => gsap.from(el, {
       opacity: 0, duration: 1.1, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' },
     }));
@@ -319,8 +340,14 @@ async function boot() {
     timeScale += (target - timeScale) * Math.min(1, dt * (target > timeScale ? 3 : 1.2));
     velocity *= 0.92;
     S.time += dt * timeScale;
+    // the next picture develops out of the code as the page is scrolled: the distance since the section came in
+    // drives it, so it morphs under the reader's hand; a slow drift finishes it when the reader stops halfway
     if (S.mix === 0) mixT = 0;
-    if (S.mix < 1) { mixT = Math.min(1, mixT + dt / 2.2); S.mix = mixT * mixT * (3 - 2 * mixT); } else mixT = 0;
+    if (S.mix < 1) {
+      const d = Math.abs(scrollPos() - morphFrom) / (innerHeight * 0.6);
+      mixT = Math.min(1, Math.max(mixT + dt / 7, d));
+      S.mix = mixT * mixT * (3 - 2 * mixT);
+    } else mixT = 0;
 
     drawBrandGlobe(dt);
 
