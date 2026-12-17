@@ -46,11 +46,13 @@ async function boot() {
   function titleFor(sec) {
     titleEl = sec?.el.querySelector('[data-title]') || null;
     if (!titleEl) { field.title(null); return; }
-    const r = titleEl.getBoundingClientRect(), cs = getComputedStyle(titleEl);
-    field.title({ word: titleEl.textContent.trim(), w: r.width, h: r.height, size: parseFloat(cs.fontSize),
-      spacing: parseFloat(cs.letterSpacing) || 0, font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, settle: reduce ? 1600 : 0 });
-    field.titleRect(r);
+    // the title sits in the middle of the section's picture, as large as the picture's half of the page allows
+    const W = innerWidth, H = innerHeight, m = 0.5 * Math.min(W, H), f = sec.focus;
+    const narrow = W / H < 0.9;
+    field.title({ word: titleEl.textContent.trim(), cx: W / 2 + f[0] * m, cy: narrow ? H * 0.21 : H / 2 - f[1] * m,   // on a phone it sits under the header, clear of the words
+      maxW: narrow ? W * 0.8 : W * 0.24, maxH: H * (narrow ? 0.12 : 0.15), settle: reduce ? 1600 : 0 });
   }
+
 
   // ----- size
   // a phone draws the field at one pixel per point: the dots keep their size, the graphics chip does a quarter of the work
@@ -249,6 +251,7 @@ async function boot() {
     document.documentElement.classList.toggle('panel-open', open);
     sections.forEach((s) => (s.focus = focusFor(s.el.dataset.side)));
     if (current) field.scene(override || current.name, current.focus);
+    if (current) titleFor(current);
     ghToggle.setAttribute('aria-expanded', String(open));
     if (open) { ghRoot.hidden = false; requestAnimationFrame(() => ghRoot.classList.add('is-open')); }
     else { ghRoot.classList.remove('is-open'); setTimeout(() => { if (!ghRoot.classList.contains('is-open')) ghRoot.hidden = true; }, 500); ghToggle.focus(); }
@@ -327,7 +330,6 @@ async function boot() {
         && +(gsap?.getProperty(el.closest('.s > *') || el, 'opacity') ?? 1) > 0.35) rects.push(r);
     }
     S.rects = rects.slice(0, 6);
-    if (titleEl) field.titleRect(titleEl.getBoundingClientRect());
 
     // the lens: off unless chosen in the parameters; then it rests on the scene's centre
     const L0 = lenses[0];

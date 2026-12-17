@@ -318,6 +318,14 @@ vec3 ramp(float h){
   return mix(uPal[i], uPal[i+1], h - float(i));
 }
 
+// the palette in motion: slow waves carry the colours across the picture, so the scale itself drifts
+vec3 rampM(float h, vec2 px){
+  vec2 q = px/(uDpr*420.0);
+  float w = 0.22*sin(uTime*0.23 + q.x*2.1 + q.y*1.3) + 0.14*sin(uTime*0.17 - q.y*2.7 + q.x*0.8);
+  float t = mod(h + w + 2.0, 2.0);
+  return ramp(t > 1.0 ? 2.0 - t : t);
+}
+
 // code ink at a device pixel, and whether that row is the one being "typed"
 vec2 codeAt(vec2 px){
   float yTop = uRes.y - 1.0 - px.y;
@@ -339,7 +347,7 @@ float titleAt(vec2 p){
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
   float m = texture(uTitleMask, uv).r;
   float b = texture(uTitle, uv).g;
-  return uTitleA*m*(0.4 + 0.6*smoothstep(0.1, 0.3, b));
+  return uTitleA*m*(0.75 + 0.25*smoothstep(0.1, 0.3, b));
 }
 
 vec3 lensContent(int mode, vec2 c, vec2 rel, float zoom){
@@ -441,25 +449,28 @@ void main(){
 
   float lit = smoothstep(0.25, 0.62, f.x);
   float a = code.x*(0.035 + 0.5*lit)*mix(0.35, 1.0, clr);
-  vec3 glyph = mix(uInk*0.85, ramp(f.y), 0.55*lit);
+  vec3 glyph = mix(uInk*0.85, rampM(f.y, px), 0.55*lit);
   if (code.y > 0.5) { a = max(a, code.x*mix(0.08, 0.22, clr)); }
   float g = gl*mix(0.3, 1.0, clr);                        // calmer over the words
   if (g > 0.0) { a = max(a, code.x*0.75*g); glyph = mix(glyph, ramp(fract(gr*3.7)), g); }
 
   vec2 uv = px/uRes;
-  vec3 col = uBg + ramp(f.y)*f.x*mix(0.03, 0.07, clr);
+  vec3 col = uBg + rampM(f.y, px)*f.x*mix(0.03, 0.07, clr);
   // halftone: the field as a fine screen of dots, the code runs over it
   float pitch = 5.0*uDpr;
   vec2 cc = (floor(px/pitch) + 0.5)*pitch;
   vec2 fc = fieldAt(cc);
-  float rr = pitch*0.47*clamp(fc.x, 0.0, 1.0);
+  // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
+  float tc = titleAt(cc);
+  float fx = clamp(max(fc.x + 0.55*tc*(1.0 - fc.x), 0.8*tc), 0.0, 1.0);   // every dot inside the letters, even where the picture is dark
+  float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
-  col += ramp(fc.y)*hd*0.6*mix(0.25, 1.0, clr);
+  col += mix(rampM(fc.y, cc), mix(ramp(0.9), uInk, 0.35), 0.6*tc)*hd*0.6*mix(0.25, 1.0, max(clr, tc));
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
-  // the section's title lives in the code: where its growth runs, the characters brighten and take the palette's
-  // warm end; there is no letter drawn, only code that is lit differently, so the word is there when you look for it
+  // and the code inside its letters brightens and takes the palette's warm end: no letter is drawn,
+  // the picture and the code are only lit differently there, so the word is found when you look for it
   float tt = titleAt(px);
-  if (tt > 0.0) col = mix(col, mix(uInk*0.9, ramp(0.85), 0.55), code.x*tt*0.8);
+  if (tt > 0.0) col = mix(col, mix(uInk, ramp(0.9), 0.4), clamp(code.x*1.4, 0.0, 1.0)*tt*0.95);
   if (g > 0.0) {                                          // colour fringes at the tear
     col.r += codeAt(cpx + vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[2].r;
     col.b += codeAt(cpx - vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[0].b;
@@ -471,7 +482,7 @@ void main(){
     col = mix(col, uBg, inside*uGlobe.w*0.94);            // the body, dark, so the dots read
     // the planet is set in money: every cell holds one of $ £ ¥ ₿, sized by the tone there,
     // and each cell trades its sign for the next one at its own moment, like a ticker
-    float gp = 9.0*uDpr;
+    float gp = 6.5*uDpr;
     vec2 gcell = floor(px/gp), gc = (gcell + 0.5)*gp;
     vec2 dc = (gc - uGlobe.xy)/uGlobe.z;                   // every cell asks the planet at its centre
     float r2c = dot(dc, dc), rc = sqrt(r2c);
@@ -481,14 +492,14 @@ void main(){
     if (p.x > 0.004) {
       float gh = h2(gcell + 7.3);
       float sym = mod(floor(uTime*0.4 + gh*9.0) + floor(gh*4.0), 4.0);
-      float sz = gp*(0.45 + 0.85*sqrt(clamp(p.x, 0.0, 1.0)));
+      float sz = gp*(0.32 + 1.0*sqrt(clamp(p.x, 0.0, 1.0)));
       vec2 q = vec2((px.x - gc.x)/sz + 0.5, 0.5 - (px.y - gc.y)/sz);
       float pd = 0.0;
       if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) pd = texture(uSym, vec2((sym + q.x)*0.25, q.y)).a;
-      pd *= 0.55 + 0.45*clamp(p.x*1.6, 0.0, 1.0);
+      pd *= 0.2 + 0.95*smoothstep(0.05, 0.55, p.x);        // seas quiet, land and cities bright
       vec3 pc = mix(ramp(p.y), uInk, p.z*0.8);
       pc = mix(pc, uAccent, clamp(p.w*1.6, 0.0, 1.0));
-      col += pc*pd*uGlobe.w;
+      col += pc*pd*1.3*uGlobe.w;
       // the continents are written in the page's code
       float ca = code.x*smoothstep(0.3, 0.7, p.x)*(1.0 - p.z)*0.35*step(r2c, 1.0);
       col = mix(col, pc, ca*uGlobe.w);
@@ -599,7 +610,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
     const x = c.getContext('2d');
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '700 50px "PEC Text", "PEC Text Fallback", system-ui, sans-serif';
+    x.font = '850 54px "PEC Text", "PEC Text Fallback", system-ui, sans-serif';
     ['$', '£', '¥', '₿'].forEach((ch, i) => x.fillText(ch, i * 64 + 32, 34));
     const t = tex(256, 64);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -613,25 +624,35 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
   function setTitle(spec) {
     if (!P.trd) return;
     if (!spec) { T.want = 0; return; }
-    const { word, w, h, font, size, spacing = 0, settle = 0 } = spec;
+    // the word is set as large as its place allows: centred on (cx, cy), at most maxW wide and maxH tall (CSS px)
+    const { word, cx, cy, maxW, maxH, family = '"PEC Text", sans-serif', weight = 800, settle = 0 } = spec;
     T.want = 1;
-    const key = `${word}|${Math.round(w)}x${Math.round(h)}|${font}`;
+    const key = `${word}|${Math.round(cx)},${Math.round(cy)}|${Math.round(maxW)}x${Math.round(maxH)}`;
     if (key === T.key) return;
     T.key = key;
+    tCanvas = tCanvas || document.createElement('canvas');
+    const mc = tCanvas.getContext('2d');
+    mc.font = `${weight} 100px ${family}`;
+    if ('letterSpacing' in mc) mc.letterSpacing = '-4px';
+    const mm = mc.measureText(word);
+    const asc = mm.actualBoundingBoxAscent, desc = mm.actualBoundingBoxDescent;
+    const size = 100 * Math.min(maxW / mm.width, maxH / (asc + desc));
+    const w = mm.width * size / 100, h = (asc + desc) * size / 100;
+    T.rect = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+    const spacing = -0.04 * size, font = `${weight} ${size}px ${family}`;
     const k = 1 / 1.25;                                  // a little over a point to a cell
     const gw = Math.max(8, Math.round(w * k)), gh = Math.max(8, Math.round(h * k));
     for (const t of [tA, tB]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.fb); }
     const o = { internal: gl.RGBA16F, type: gl.HALF_FLOAT };
     tA = target(gw, gh, o); tB = target(gw, gh, o);
-    tCanvas = tCanvas || document.createElement('canvas'); tCanvas.width = gw; tCanvas.height = gh;
+    tCanvas.width = gw; tCanvas.height = gh;
     const c = tCanvas.getContext('2d');
     c.fillStyle = '#000'; c.fillRect(0, 0, gw, gh);
     c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
     c.font = font.replace(/[\d.]+px/, `${(size * k).toFixed(2)}px`);
     if ('letterSpacing' in c) c.letterSpacing = `${(spacing * k).toFixed(2)}px`;
     const m = c.measureText(word);
-    const fa = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent, fd = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
-    c.fillText(word, 0, (gh - (fa + fd)) / 2 + fa);
+    c.fillText(word, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
     if (tMask) gl.deleteTexture(tMask);
     tMask = tex(gw, gh);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -860,9 +881,8 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     state: S, resize, render, buildCode, loadEarth,
     hasGrowth: !!P.rd,
     hasTitles: !!P.trd,
-    // the section's title: { word, w, h, font, size, spacing, settle } in CSS px, or null to let it fade
+    // the section's title: { word, cx, cy, maxW, maxH, settle } in CSS px, or null to let it fade
     title: setTitle,
-    titleRect: (r) => { T.rect = [r.left, r.top, r.right, r.bottom]; },
     // name: one of SCENES or a specimen id. Resolves once a specimen has loaded.
     async scene(name, focus, immediate = false) {
       let mode = SCENES.indexOf(name), spec = null;

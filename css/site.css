@@ -366,12 +366,8 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .mails small { font: 400 0.8rem/1 var(--sans); letter-spacing: 0.02em; color: var(--ink-3); vertical-align: middle; }
 
-/* section titles: set large in the page's type; where the field can draw them, the field grows them in its code
-   and the words here turn invisible (still read aloud, still selectable) */
-.field-title { display: inline-block; margin: 0 0 -0.12em; padding: 0; font: 800 min(15vw, 27vh)/0.8 var(--sans);
-  letter-spacing: -0.045em; white-space: nowrap; color: var(--ink); }
-.field-titles .field-title { color: transparent; text-shadow: none; position: relative; z-index: -1; }
-.hero-copy .field-title { display: block; width: max-content; }
+/* section titles: read aloud and selectable here, seen only in the field, where they grow inside each page's picture */
+.field-title { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-weight: 800; }
 .more { margin: clamp(16px, 2.6vh, 30px) 0 0; max-width: 46ch; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 .s--contact .statement { margin-bottom: clamp(18px, 3.2vh, 36px); max-width: 30ch; }
 
@@ -386,4 +382,29 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
 @media (max-width: 520px) {
   .person { grid-template-columns: 1fr; }
   .portrait { width: 120px; }
+}
+/* a long paragraph on a page of its own: the statement voice, a size down, so it fits one screen */
+.statement--long { font-size: clamp(1.2rem, 0.75rem + 1.25vw + 0.6vh, 1.95rem); line-height: 1.3; letter-spacing: -0.015em; max-width: 34ch; }
+
+/* one voice for every page: the same size for each text, set so the longest still fits one screen;
+   the opening question one step up, the opening paragraph and the names in proportion with it */
+:root { --say: clamp(1.1rem, 0.5rem + 0.95vw + 0.85vh, 1.8rem); }
+.statement, .statement--small, .statement--long { font: 460 var(--say)/1.3 var(--sans); letter-spacing: -0.012em; max-width: 34ch; text-wrap: pretty; }
+.display { font-size: calc(var(--say) * 2.1); line-height: 0.98; letter-spacing: -0.03em; max-width: 14ch; }
+.lead { font-size: calc(var(--say) * 0.78); max-width: 40ch; }
+.mails a { font-size: calc(var(--say) * 1.15); }
+.person-name { font-size: calc(var(--say) * 0.95); }
+/* one person to a page */
+.s--team .team.col--left { grid-column: 1 / span 7; }
+.s--team .team.col--right { grid-column: 6 / span 7; }
+.person { grid-template-columns: clamp(110px, 13vw, 200px) minmax(0, 1fr); }
+.person-bio { font-size: max(0.92rem, calc(var(--say) * 0.62)); max-width: 52ch; }
+@media (max-width: 760px) { .s--team .team.col--left, .s--team .team.col--right { grid-column: 1 / -1; } }
+
+/* phones: a small portrait beside the name, the bio below at full width */
+@media (max-width: 760px) {
+  .person { grid-template-columns: 76px minmax(0, 1fr); align-items: center; row-gap: 14px; }
+  .person > div { display: contents; }
+  .person .portrait { width: 76px; }
+  .person-bio { grid-column: 1 / -1; margin: 0; max-width: none; }
 }
