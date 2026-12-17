@@ -1,5 +1,5 @@
 // gh.js: the page's parameters, as a small parametric workbench after the nature atlas.
-// Tune: pick a picture; node 01 holds its inputs, a wire runs to node 02, the rule it follows,
+// Tune: pick a picture; one node holds its inputs, a wire joins it to the rule it follows,
 // with live readouts. Colours: build a scale from the Potentialˢ swatches, or take a preset.
 // Every picture keeps its own settings: shaping one never changes another, and a picture the
 // reader has not touched runs exactly as the page draws it. Controls are real form controls.
@@ -122,12 +122,12 @@ export function createGH(root, onChange, { labelFor = (n) => n, getSpecimen = ()
           ${FIELDS.map((p) => `<button type="button" role="radio" data-pick="${p.id}">${p.name}</button>`).join('')}
         </div>
         <div class="gh-node">
-          <header class="gh-node-head"><span>01 · Inputs</span><span class="gh-node-meta" data-meta></span></header>
+          <header class="gh-node-head"><span>Inputs</span></header>
           <div class="gh-node-body"><b class="gh-now" aria-live="polite"></b><div class="gh-params"></div></div>
         </div>
         <svg class="gh-wire" viewBox="0 0 20 28" preserveAspectRatio="none" aria-hidden="true"><path d="M10,0 L10,28"/></svg>
         <div class="gh-node gh-node--rule">
-          <header class="gh-node-head"><span>02 · Rule</span><span class="gh-node-meta" data-domain></span></header>
+          <header class="gh-node-head"><span>Rule</span><span class="gh-node-meta" data-domain></span></header>
           <div class="gh-node-body">
             <pre class="gh-eq"></pre>
             <p class="gh-note"></p>
@@ -201,7 +201,7 @@ export function createGH(root, onChange, { labelFor = (n) => n, getSpecimen = ()
     spec = null;
     if (f) {
       inputs = f.params;
-      $('.gh-now').textContent = f.name; $('[data-meta]').textContent = `${f.params.length} inputs`; $('[data-domain]').textContent = f.domain;
+      $('.gh-now').textContent = f.name; $('[data-domain]').textContent = f.domain;
       $('.gh-params').innerHTML = f.params.map((q) => slider(q, valueOf(id, q.k))).join('');
       $('.gh-eq').innerHTML = tex(f.equation); $('.gh-note').textContent = f.note;
       readouts();
@@ -214,7 +214,6 @@ export function createGH(root, onChange, { labelFor = (n) => n, getSpecimen = ()
     spec = sp;
     const qs = sp ? sp.tune.map((q) => ({ k: `p:${q.id}`, id: q.id, with: q.with, label: tex(q.label), min: q.min, max: q.max, step: q.step, unit: ['frac', 'dimensionless', 'index', ''].includes(q.unit) ? '' : tex(q.unit), def: q.default })) : [];
     inputs = [...qs, SPEED];
-    $('[data-meta]').textContent = `${inputs.length} input${inputs.length > 1 ? 's' : ''}`;
     $('[data-domain]').textContent = sp?.rule.domain || '';
     $('.gh-params').innerHTML = qs.map((q) => slider(q, sp.params[q.id] ?? q.def)).join('') + slider(SPEED, valueOf(id, 'flow'));
     $('.gh-eq').innerHTML = tex(sp?.rule.equation || '');

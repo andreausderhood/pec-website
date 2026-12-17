@@ -7,7 +7,7 @@
 function cardFor(el, i) {
   const h = el.querySelector('h1, h3, h2:not(.kicker)') || el.querySelector('h2');
   const kicker = el.querySelector('.kicker');
-  const st = el.querySelector('.statement, .lead, .strand-text, .contact-note');
+  const st = el.querySelector('.statement, .lead, .strand-text');
   let title = (el.getAttribute('aria-label') || h?.textContent || '').trim();
   if (el.matches('.s--hero')) title = 'The idea';
   else if (el.querySelector('.strand-title')) title = el.querySelector('.strand-title').textContent.trim();

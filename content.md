@@ -16,7 +16,6 @@ team: Team
 contact: Contact
 
 ## hero
-eyebrow: Planet Earth Corp · Zurich
 headline: What if the Earth owned the company?
 lead: Planet Earth Corp is a multi-year inquiry into a simple gap: every business takes from the planet, and the planet never gets the bill. We ask what changes when it does, and how design can make that visible.
 link: Read the idea →
@@ -42,9 +41,9 @@ closing: We research in the open, test materials ourselves, and write down what 
 ## team
 heading: Who is behind it
 member-1-name: Erika Marthins
-member-1-bio: Trained in design and research at ECAL and ETH Zürich (MAS Architecture & Digital Fabrication), Erika works at the intersection of material research, digital fabrication, and sensory experience. Formerly at SPACE10 and ETH Design++, she translates emerging technologies and ecological systems into physical encounters, from edible robotics to optical material studies. Founder of Studio Marthins, Swiss Design Awards finalist, and SNSF researcher at ECAL, with work shown at the Vitra Design Museum, Milan Design Week, and Ars Electronica.
+member-1-bio: Trained in design and research at ECAL and ETH Zürich (MAS Architecture & Digital Fabrication), Erika works with materials, digital fabrication and the senses. Formerly at SPACE10 and ETH Design++, she translates emerging technologies and ecological systems into physical encounters, from edible robotics to optical material studies. Founder of Studio Marthins, Swiss Design Awards finalist, and SNSF researcher at ECAL, with work shown at the Vitra Design Museum, Milan Design Week, and Ars Electronica.
 member-2-name: André Rivas
-member-2-bio: Trained in industrial design at ZHdK, André has spent 20 years working along the product value chain at the intersection of product, gastronomy, and design. Bridging hospitality, cultural projects, and circular production systems, he focuses on how raw materials and complex ideas become tangible, scalable objects. Co-founder of Flocka Soda (Swiss Design Collection, Museum für Gestaltung Zürich) and initiator of Planet Earth Corp.
+member-2-bio: Trained in industrial design at ZHdK, André has spent 20 years in product, gastronomy and design. Bridging hospitality, cultural projects, and circular production systems, he focuses on how raw materials and complex ideas become tangible, scalable objects. Co-founder of Flocka Soda (Swiss Design Collection, Museum für Gestaltung Zürich) and initiator of Planet Earth Corp.
 photo-alt: Erika Marthins and André Rivas, crouching side by side.
 
 ## studio
@@ -59,5 +58,4 @@ text: Conversations with material researchers, makers, laboratories, and partner
 heading: Contact
 email-1: andre@rivas.ch
 email-2: studiomarthins@gmail.com
-note: A page for the first product will be shared here when it is ready.
 footer: © Planet Earth Corp · Potentials · Zurich

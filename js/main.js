@@ -79,37 +79,37 @@ async function boot() {
   function showScene(n) { if (sceneLabel) sceneLabel.textContent = labelFor(n); if (gh) gh.setScene(n); caption(n); }
 
   // ----- the plate caption: what the picture is, set small in the corner like a figure in an atlas
-  // (specimens carry their Latin name and field; the drawn scenes are described plainly, with no source claimed)
+  // (specimens carry their Latin name; the drawn scenes are named plainly, with no source claimed)
   const DRAWN = {
-    earth: ['The Earth', 'Signet · the planet turning, set as dots'],
-    dunes: ['Dunes', 'Drawn field · wind ripples over layered noise'],
-    growth: ['Gray–Scott reaction–diffusion', 'Pattern formation · two chemicals that feed and decay'],
-    phyllotaxis: ['Golden-angle spiral', 'Botany · 137.5° between one seed and the next'],
-    forest: ['Sihlwald forest', 'Drawn field · canopy'],
-    glacier: ['Glacier', 'Drawn field · ice'],
+    earth: 'The Earth',
+    dunes: 'Dunes',
+    growth: 'Gray–Scott reaction–diffusion',
+    phyllotaxis: 'Golden-angle spiral',
+    forest: 'Sihlwald forest',
+    glacier: 'Glacier',
   };
   const cap = document.createElement('p');
   cap.className = 'plate-cap'; cap.setAttribute('aria-hidden', 'true');
-  cap.innerHTML = '<span class="plate-n"></span><span class="plate-name"></span><span class="plate-dom"></span>';
+  cap.innerHTML = '<span class="plate-n"></span><span class="plate-name"></span>';
   document.body.append(cap);
   let capFor = null;
   function caption(n) {
     if (capFor === n) return;
     capFor = n;
     const i = sections.findIndex((x) => x.name === n);
-    const put = (name, dom) => {
+    const put = (name) => {
       if (capFor !== n) return;
       cap.classList.remove('is-on');
       setTimeout(() => {
         if (capFor !== n) return;
         cap.querySelector('.plate-n').textContent = i >= 0 ? 'Fig. ' + String(i + 1).padStart(2, '0') : 'Fig.';
         cap.querySelector('.plate-name').textContent = name;
-        cap.querySelector('.plate-dom').textContent = dom;
+        cap.classList.toggle('is-over-text', !!current && current.el.offsetHeight > innerHeight * 1.1);   // a section taller than the screen scrolls its words under the caption
         cap.classList.add('is-on');
       }, 260);
     };
-    if (DRAWN[n]) put(...DRAWN[n]);
-    else if (spec(n)) loadSpecimen(n).then((sp) => put((sp.latin || sp.label).split(' · ')[0], sp.rule.domain || sp.label)) // the name only: a source named in the library's Latin line is not ours to vouch for.catch(() => put(labelFor(n), ''));
+    if (DRAWN[n]) put(DRAWN[n]);
+    else if (spec(n)) loadSpecimen(n).then((sp) => put((sp.latin || sp.label).split(' · ')[0])) // the name only: a source named in the library's Latin line is not ours to vouch for.catch(() => put(labelFor(n)));
   }
   function apply(sec) {
     const moved = current && current !== sec;
@@ -195,9 +195,6 @@ async function boot() {
       y: 8, opacity: 0, duration: 1.1, ease: 'power2.out',
       scrollTrigger: { trigger: el, start: 'top 88%' },
     }));
-    document.querySelectorAll('.strand-n').forEach((el) => gsap.from(el, {
-      opacity: 0, duration: 1.1, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' },
-    }));
     // sink and rise: a section's words rise into place as it comes up, then, as the reader moves on,
     // they nearly hold still, shrink back and fade while the next section rises over them.
     // Only the inner blocks move, so every section keeps its place in the page (the snap and the index read it).
@@ -268,6 +265,7 @@ async function boot() {
   function setPanel(open) {
     panelOpen = open;
     document.documentElement.classList.toggle('panel-open', open);
+    modeHooks.recolour?.();   // the header toggle is drawn on a canvas: it takes the panel's ink, or it vanishes on the white
     sections.forEach((s) => (s.focus = focusFor(s.el.dataset.side)));
     if (current) field.scene(override || current.name, current.focus);
     ghToggle.setAttribute('aria-expanded', String(open));
@@ -385,6 +383,7 @@ function setupMode(field, hooks) {
   btn.type = 'button'; btn.className = 'mode-toggle';
   document.querySelector('.top-nav').insertBefore(btn, document.querySelector('.gh-toggle'));
   const ui = createEclipse(btn, { getLand: () => landMap });
+  hooks.recolour = ui.colours;
   const CHROME = [btn, document.querySelector('.gh-toggle')].filter(Boolean);
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   const clamp = (x) => Math.min(1, Math.max(0, x));

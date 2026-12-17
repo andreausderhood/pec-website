@@ -31,7 +31,7 @@ Time runs slowly; fast scrolling turns it into a time-lapse.
 The page does not react to the pointer.
 The **parameters** symbol in the header (a plus of five dots, which turns into a cross) opens a side panel (`js/gh.js`), a small workbench after the nature atlas.
 It moves after the menu of inversa.com: the panel slides in from the edge over the full height and settles with a small overshoot, the page's words step aside and fade back, the picture glides into the space that is left, and the panel's contents rise one after another; on a phone it rises from the bottom as a sheet. Its two tabs are icons: nodes for Tune, cells for Colours.
-Tune: pick the section's own picture or one of four drawn ones (Signet, Leaf spiral, Growth, Dunes); node *01 · Inputs* holds its parameters, a wire runs to node *02 · Rule*, the equation it follows, with live readouts where they are computed (the spiral arms you see, the Gray–Scott feed and decay).
+Tune: pick the section's own picture or one of four drawn ones (Signet, Leaf spiral, Growth, Dunes); node *Inputs* holds its parameters, a wire runs to node *Rule*, the equation it follows, with live readouts where they are computed (the spiral arms you see, the Gray–Scott feed and decay).
 An atlas plate shows its own parameters from its `facts` block (or `specimens/facts-ledger.js` for the core plates), but only those that visibly change the picture, listed as `tune` in `js/specimens.js`; every plate also has Speed.
 `tools/param-test.html` measures that: it draws each plate with every parameter at its minimum and maximum and compares with the plate's own frame-to-frame noise.
 Colours: tap one Potentialˢ swatch for five shades of it, or up to five in a row for a scale; presets and Reverse too.
@@ -85,8 +85,8 @@ The section headings and the panel tabs use icons from the Potentialˢ style she
 Question: lens · Team: orbit · Studio: cell · Looking for: node · Contact: globe · Parameters: screen.
 The palette strip is kept only where it shows the palette (the sliders and scales in the panel).
 
-A plate caption sits small in the bottom corner, as in an atlas: figure number, name (Latin for specimens), and field.
-Specimens give their own Latin name and field; the drawn scenes are described plainly.
+A plate caption sits small in the bottom corner, as in an atlas: figure number and name (Latin for specimens).
+Specimens give their own Latin name; the drawn scenes are named plainly.
 A data source written into a plate's Latin line (the 3D Earth's "NASA GISTEMP v4") is left off: it is the library's claim, not checked here.
 
 ## Touch screens (performance)
