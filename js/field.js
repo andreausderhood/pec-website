@@ -310,6 +310,7 @@ uniform sampler2D uTitle, uTitleMask, uSym;
 uniform float uCellW;
 uniform vec4 uTitleR;         // the title's box: left, bottom, right, top (device px)
 uniform float uTitleA;        // how much of it shows
+uniform float uTitleE;        // its entropy: 0 whole, 1 fallen apart into loose dots
 out vec4 o;
 ${NOISE}
 
@@ -496,7 +497,15 @@ void main(){
   // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
   // the section's title is set in the dot screen: inside its letters each dot is a little fuller and brighter,
   // in the picture's own colours, so the word is there when you look for it and part of the same screen
-  float tc = titleAt(cc);
+  // the title is living matter: it gathers out of loose dots, holds, then falls into entropy and gathers again.
+  // Its letters are read through a slow noise that bends them with the picture (the field leans on them a little)
+  // and, as entropy rises, scatters them; dots leave the letters one by one, each at its own moment.
+  float ent = uTitleE;
+  vec2 q = cc/(uDpr*90.0) + vec2(uTime*0.05, -uTime*0.04);
+  vec2 bendV = vec2(vnoise(q) - 0.5, vnoise(q + 17.3) - 0.5);
+  vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*ent*ent) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0);
+  float hh = fract(sin(dot(floor(cc/pitch), vec2(41.3, 289.1)))*15731.743);
+  float tc = titleAt(sc)*smoothstep(ent - 0.08, ent + 0.08, hh*0.92 + 0.04);
   float fx = clamp(max(fc.x + 0.4*tc*(1.0 - fc.x), 0.62*tc), 0.0, 1.0);
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
@@ -650,7 +659,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
   })();
 
   // the title: one word, its letters as a mask, and the growth inside them
-  const T = { key: '', a: 0, want: 0, wait: 0, rect: [0, 0, 0, 0], steps: 0, n: 0 };
+  const T = { key: '', a: 0, want: 0, wait: 0, e: 1, life: 0, rect: [0, 0, 0, 0], steps: 0, n: 0 };
   let tA = null, tB = null, tMask = null, tCanvas = null;
   function setTitle(spec) {
     if (!P.trd) return;
@@ -662,7 +671,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     if (key === T.key) return;
     T.key = key;
     // a new title comes after the words: it waits while they decode, then lights up in the code
-    T.a = 0; T.wait = spec.delay ?? 0.9;
+    T.a = 0; T.wait = spec.delay ?? 0.9; T.life = 0; T.e = 1; T.still = settle > 0;   // reduced motion: the title simply stands
     tCanvas = tCanvas || document.createElement('canvas');
     const mc = tCanvas.getContext('2d');
     mc.font = `${weight} 100px ${family}`;
@@ -846,6 +855,13 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     // the title grows until it has filled its letters, then holds still and costs nothing
     if (T.wait > 0 && T.want > 0) T.wait -= dt;
     else T.a += (T.want - T.a) * Math.min(1, dt * 1.6);
+    // one life of the title: gather 2.4 s, hold 9 s, fall into entropy 4 s, lie loose 1.6 s, then again
+    if (T.still) T.e = 0;
+    else if (T.want > 0 && T.wait <= 0) {
+      T.life += dt;
+      const g = 2.4, h = 9, d = 4, r = 1.6, x = T.life % (g + h + d + r), ez = (v) => v * v * (3 - 2 * v);
+      T.e = x < g ? 1 - ez(x / g) : x < g + h ? 0 : x < g + h + d ? ez((x - g - h) / d) * 0.92 : 0.92 + 0.08 * ez((x - g - h - d) / r);
+    }
     if (tA && T.a > 0.002 && T.steps < 2400) for (let i = 0; i < Math.max(rdSteps, 2) + 4; i++) stepTitle();
 
     // pass 1: the field
@@ -898,7 +914,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.uniform4f(u.uGlitch, ...S.glitch); gl.uniform1f(u.uGlitchSeed, S.glitchSeed);
     const tr = T.rect;
     gl.uniform4f(u.uTitleR, tr[0] * dpr, (H - tr[3]) * dpr, tr[2] * dpr, (H - tr[1]) * dpr);
-    gl.uniform1f(u.uTitleA, tA ? T.a : 0);
+    gl.uniform1f(u.uTitleA, tA ? T.a : 0); gl.uniform1f(u.uTitleE, T.e);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tA ? tA.t : null); gl.uniform1i(u.uTitle, 4);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(u.uTitleMask, 5);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, symTex); gl.uniform1i(u.uSym, 6);

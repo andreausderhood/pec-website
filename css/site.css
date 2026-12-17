@@ -428,7 +428,3 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
 .people-links a:hover { color: var(--ink); }
 .s--contact { grid-template-rows: auto; padding-bottom: clamp(40px, 8vh, 96px); }
 @media (max-width: 520px) { .reach-row { grid-template-columns: 1fr; gap: 12px; } }
-
-/* the words of the page in view bend slightly with the picture (desktop, motion allowed) */
-.warp-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.warp-on .is-warp :is(.statement, .display, .lead, .person-name, .person-bio) { filter: url(#warp); }
