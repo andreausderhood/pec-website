@@ -38,7 +38,7 @@ member-2-bio: Trained in industrial design at ZHdK, André has spent 20 years wo
 
 ## contact
 heading: Contact
-text: We are looking for conversations with material researchers, makers, laboratories, and partners who want to test what natural materials can do, and what data can ask of a form.
+text: We are looking to partner with frontier technology labs, companies, and institutions ready to explore real-world use cases, turning emerging technologies and complex ideas into tangible products and experiences.
 name-1: André Rivas
 linkedin-1: https://www.linkedin.com/in/andrerivaszh/
 name-2: Erika Marthins
