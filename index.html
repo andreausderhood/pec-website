@@ -31,16 +31,13 @@
 
   <header class="top">
     <a class="brand" href="#top" aria-label="Planet Earth Corp, back to the top">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="100 108 642 627" focusable="false"><path fill="currentColor" d="M438.187 111.826 C610.52 118.771 744.667 264.625 737.785 437.627 C737.74 438.534 737.721 439.442 737.676 440.349 C729.474 607.758 579.588 737.188 401.546 730.038 C222.672 722.822 97.558 580.63 104.096 412.059 L104.113 411.715 C104.131 411.348 104.448 411.093 104.801 411.11 C105.179 411.129 105.444 411.412 105.426 411.78 L105.41 412.098 C100.027 551.927 220.696 671.711 369.086 677.679 C516.767 683.637 641.076 576.224 647.879 437.375 L647.989 435.119 C653.679 291.62 542.408 170.625 399.45 164.849 C256.492 159.099 135.997 270.778 130.283 414.275 C126.021 521.919 212.827 612.793 324.162 617.289 C435.524 621.762 529.259 538.161 533.547 430.52 C537.833 322.878 455.448 232.171 349.567 227.918 C243.661 223.662 154.345 307.455 150.084 415.073 C146.862 495.811 211.98 563.973 295.482 567.327 C379.008 570.707 449.324 507.976 452.52 427.262 C455.526 351.945 394.767 288.322 316.847 285.192 C238.901 282.061 172.836 341.731 169.828 417.073 C167.539 474.634 213.976 523.23 273.533 525.632 C333.091 528.034 383.214 483.309 385.503 425.748 C387.629 372.037 344.322 326.691 288.756 324.435 C233.29 322.209 181.733 361.58 179.364 415.107 L179.347 415.451 C179.33 415.794 179.038 416.075 178.684 416.057 C178.331 416.04 178.042 415.731 178.059 415.388 L178.076 415.044 C180.86 350.48 237.848 301.496 304.729 304.208 C371.713 306.9 423.926 361.578 421.362 426.326 C418.595 495.708 358.175 549.634 286.368 546.73 C214.585 543.852 158.616 485.255 161.384 415.848 C164.972 325.054 244.648 253.1 338.581 256.892 C432.541 260.66 505.768 337.353 502.155 428.146 C498.298 525.463 413.534 601.05 312.857 597.003 C212.179 592.955 133.703 510.77 137.561 413.453 C142.728 283.714 250.375 182.684 378.028 187.832 C505.68 192.981 604.994 302.332 599.827 432.071 C594.684 561.837 481.682 662.628 347.437 657.23 C213.193 651.808 108.549 542.245 113.691 412.504 C120.573 239.502 265.854 104.882 438.187 111.826 Z"/></svg>
-        <canvas class="brand-globe" width="96" height="96"></canvas>
-      </span>
       <span class="brand-name">Planet Earth Corp</span>
     </a>
     <nav class="top-nav" aria-label="Page">
       <ul class="top-links">
-        <li><a class="top-link" href="#question" data-c="nav.question">The question</a></li>
-        <li><a class="top-link" href="#work" data-c="nav.work">The work</a></li>
+        <li><a class="top-link" href="#question" data-c="nav.question">Context</a></li>
+        <li><a class="top-link" href="#work" data-c="nav.work">Exploration</a></li>
+        <li><a class="top-link" href="#studio" data-c="nav.studio">Studio</a></li>
         <li><a class="top-link" href="#team" data-c="nav.team">Team</a></li>
         <li><a class="top-link" href="#contact" data-c="nav.contact">Contact</a></li>
       </ul>
@@ -53,21 +50,19 @@
   <main id="top">
     <section class="s s--hero" data-scene="earth" data-side="right" aria-labelledby="hero-h">
       <div class="hero-copy" data-clear>
-        <p class="eyebrow" data-c="hero.eyebrow">Planet Earth Corp · Zurich</p>
         <h1 id="hero-h" class="display" data-split data-c="hero.headline">What if the Earth owned the company?</h1>
         <p class="lead" data-reveal data-c="hero.lead">Planet Earth Corp is a multi-year inquiry into a simple gap: every business takes from the planet, and the planet never gets the bill. We ask what changes when it does, and how design can make that visible.</p>
-        <a class="cue" href="#question" data-reveal><span data-c="hero.link">Read the idea →</span></a>
       </div>
     </section>
 
     <section id="question" class="s s--question" data-scene="dunes" data-side="left" aria-labelledby="q-h">
       <div class="col col--right" data-clear>
-        <h2 id="q-h" class="kicker" data-c="question.heading">The question</h2>
+        <h2 id="q-h" class="sr-only" data-c="question.heading">Context</h2>
         <p class="statement" data-split data-c="question.beat-1">The economy counts what it sells, not what it uses up. Planet Earth Corp takes the planet's side of the ledger seriously. Rather than inventing a new economic system, we ask what happens when we change who the existing one works for.</p>
       </div>
     </section>
 
-    <section class="s s--beat" data-scene="earthtemp" data-side="right" aria-label="Careholders">
+    <section class="s s--beat" data-scene="earthtemp" hidden data-side="right" aria-label="Careholders">
       <div class="col col--left" data-clear>
         <p class="statement" data-split data-c="question.beat-2">Companies are legally bound to act in the interest of their owners. If the planet is that owner, represented by Careholders rather than shareholders, extraction and ecological damage stop being free. They show up on the balance sheet as a liability.</p>
       </div>
@@ -75,15 +70,15 @@
 
     <section class="s s--beat" data-scene="chladni" data-side="left" aria-label="How design comes in">
       <div class="col col--right" data-clear>
-        <p class="statement statement--soft" data-split data-c="question.beat-3">We ask how design can make those claims visible, so the origin of an object, its material, its data, and its process can be shown to whoever holds it.</p>
+        <p class="statement statement--soft" data-split data-c="question.beat-3">We ask how design can make that side of the ledger visible, so the origin of an object, its material, its data, and its process can be shown to whoever holds it.</p>
       </div>
     </section>
 
     <section id="work" class="s s--strands-intro" data-scene="sunflower" data-side="center" aria-labelledby="w-h">
-      <h2 id="w-h" class="title" data-clear data-split data-c="work.heading">Three strands we are exploring now</h2>
+      <h2 id="w-h" class="title" data-clear data-split data-c="work.heading">Three themes of exploration</h2>
     </section>
 
-    <section class="s s--strand" data-scene="growth" data-side="right" aria-labelledby="m-h">
+    <section class="s s--strand" data-scene="growth" hidden data-side="right" aria-labelledby="m-h">
       <article class="strand col col--left" data-clear>
         <span class="strand-n" aria-hidden="true">01</span>
         <h3 id="m-h" class="strand-title" data-c="work.materials-title">Materials</h3>
@@ -91,7 +86,7 @@
       </article>
     </section>
 
-    <section class="s s--strand" data-scene="aletsch" data-side="left" aria-labelledby="d-h">
+    <section class="s s--strand" data-scene="aletsch" hidden data-side="left" aria-labelledby="d-h">
       <article class="strand col col--right" data-clear>
         <span class="strand-n" aria-hidden="true">02</span>
         <h3 id="d-h" class="strand-title" data-c="work.data-title">Data</h3>
@@ -103,7 +98,7 @@
       </article>
     </section>
 
-    <section class="s s--strand" data-scene="gneiss" data-side="center" aria-labelledby="f-h">
+    <section class="s s--strand" data-scene="gneiss" hidden data-side="center" aria-labelledby="f-h">
       <article class="strand col col--center" data-clear>
         <span class="strand-n" aria-hidden="true">03</span>
         <h3 id="f-h" class="strand-title" data-c="work.form-title">Form of the idea</h3>
@@ -111,16 +106,23 @@
       </article>
     </section>
 
-    <section class="s s--closing" data-scene="volvox" data-side="center" aria-label="How we work">
+    <section class="s s--closing" data-scene="volvox" hidden data-side="center" aria-label="How we work">
       <p class="statement statement--center" data-clear data-split data-c="work.closing">We research in the open, test materials ourselves, and write down what we learn as we go.</p>
+    </section>
+
+    <section id="studio" class="s s--studio" data-scene="romanesco" data-side="left" aria-labelledby="st-h">
+      <div class="col col--right" data-clear>
+        <h2 id="st-h" class="sr-only" data-c="studio.heading">Studio: Potentials, Zurich</h2>
+        <p class="statement statement--small" data-split data-c="studio.text">An independent R&amp;D practice uniting sensory and digital-fabrication research with circular industrial design, taking planetary data out of screens and turning it into physical objects you can hold.</p>
+      </div>
     </section>
 
     <section id="team" class="s s--team" data-scene="starlings" data-side="right" aria-labelledby="t-h">
       <div class="team" data-clear>
-        <h2 id="t-h" class="kicker" data-c="team.heading">Who is behind it</h2>
+        <h2 id="t-h" class="sr-only" data-c="team.heading">Who is behind it</h2>
         <div class="team-grid">
           <figure class="photo">
-            <img src="img/team.jpg" width="2200" height="1650" loading="lazy" decoding="async" alt="Erika Marthins and André Rivas, crouching side by side." data-c="team.photo-alt" data-c-attr="alt">
+            <img src="img/team.jpg" width="2200" height="1650" loading="lazy" decoding="async" alt="" data-c="team.photo-alt" data-c-attr="alt">
           </figure>
           <ul class="people">
             <li>
@@ -136,32 +138,25 @@
       </div>
     </section>
 
-    <section class="s s--studio" data-scene="romanesco" data-side="left" aria-labelledby="st-h">
-      <div class="col col--right" data-clear>
-        <h2 id="st-h" class="kicker" data-c="studio.heading">Studio: Potentials, Zurich</h2>
-        <p class="statement statement--small" data-split data-c="studio.text">An independent R&amp;D practice uniting sensory and digital-fabrication research with circular industrial design, taking planetary data out of screens and turning it into physical objects you can hold.</p>
-      </div>
-    </section>
-
     <section class="s s--looking" data-scene="foxfire" data-side="right" aria-labelledby="l-h">
       <div class="col col--left" data-clear>
-        <h2 id="l-h" class="kicker" data-c="looking-for.heading">Looking for</h2>
+        <h2 id="l-h" class="sr-only" data-c="looking-for.heading">Looking for</h2>
         <p class="statement" data-split data-c="looking-for.text">Conversations with material researchers, makers, laboratories, and partners who want to test what natural materials can do, and what data can ask of a form.</p>
       </div>
     </section>
 
     <section id="contact" class="s s--contact" data-scene="earth" data-side="right" aria-labelledby="c-h">
       <div class="contact" data-clear>
-        <h2 id="c-h" class="kicker" data-c="contact.heading">Contact</h2>
+        <h2 id="c-h" class="sr-only" data-c="contact.heading">Contact</h2>
         <ul class="mails">
-          <li><a href="mailto:andre@rivas.ch" data-c-mailto="contact.email-1"><span data-c="contact.email-1">andre@rivas.ch</span></a></li>
-          <li><a href="mailto:studiomarthins@gmail.com" data-c-mailto="contact.email-2"><span data-c="contact.email-2">studiomarthins@gmail.com</span></a></li>
+          <li><a href="https://www.linkedin.com/in/andrerivaszh/" data-c="contact.linkedin-1" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-1">André Rivas</span> <small>LinkedIn ↗</small></a></li>
+          <li><a href="https://www.linkedin.com/in/erikamarthins/" data-c="contact.linkedin-2" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-2">Erika Marthins</span> <small>LinkedIn ↗</small></a></li>
         </ul>
-        <p class="contact-note" data-reveal data-c="contact.note">A page for the first product will be shared here when it is ready.</p>
+        <p class="contact-note" hidden data-reveal data-c="contact.note">A page for the first product will be shared here when it is ready.</p>
       </div>
       <footer class="foot">
         <span class="foot-mark" aria-hidden="true"></span>
-        <span data-c="contact.footer">© Planet Earth Corp · Potentials · Zurich</span>
+        <span data-c="contact.footer">© Planet Earth Corp · Potentials</span>
         <span class="foot-credit">Earth: NASA Earth Observatory, Natural Earth · Type: Schibsted Grotesk, Fragment Mono (OFL)</span>
       </footer>
     </section>

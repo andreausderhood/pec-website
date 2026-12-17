@@ -1,24 +1,7 @@
 // sections.js: the one-pager as a run of sections.
 //  - a soft snap: scrolling stays free (a fast scroll is still the time-lapse), and when it comes to rest
 //    the page settles on the nearest section; arrow keys, Page Up/Down and Space step one section;
-//  - a slim index on the left edge, one mark per section, the current one lit.
 // The hand-over between sections (sink and rise) lives in main.js with the other scroll motion.
-
-function cardFor(el, i) {
-  const h = el.querySelector('h1, h3, h2:not(.kicker)') || el.querySelector('h2');
-  const kicker = el.querySelector('.kicker');
-  const st = el.querySelector('.statement, .lead, .strand-text, .contact-note');
-  let title = (el.getAttribute('aria-label') || h?.textContent || '').trim();
-  if (el.matches('.s--hero')) title = 'The idea';
-  else if (el.querySelector('.strand-title')) title = el.querySelector('.strand-title').textContent.trim();
-  else if (kicker) title = kicker.textContent.replace(/^Studio:\s*/, 'Studio · ').trim();
-  else if (el.matches('.s--strands-intro')) title = 'The work';
-  let line = (el.matches('.s--hero') || el.matches('.s--strands-intro') ? h : st)?.textContent.replace(/\s+/g, ' ').trim() || '';
-  if (el.matches('.s--team')) line = [...el.querySelectorAll('.person-name')].map((n) => n.textContent.trim()).join(' and ');
-  if (el.matches('.s--contact')) line = [...el.querySelectorAll('.mails span')].map((n) => n.textContent.trim()).join(' · ');
-  if (line.length > 150) line = line.slice(0, line.lastIndexOf(' ', 146)) + ' …';
-  return { title, line, n: String(i + 1).padStart(2, '0') };
-}
 
 export function createSections({ sections, lenis, reduce, touch }) {
   const H = () => innerHeight;
@@ -83,23 +66,7 @@ export function createSections({ sections, lenis, reduce, touch }) {
     if (!lenis) setTimeout(() => (snapping = false), 900);
   }
 
-  // ----- the index on the edge
-  const cards = sections.map((s, i) => cardFor(s.el, i));
-  const rail = document.createElement('nav');
-  rail.className = 'rail'; rail.setAttribute('aria-label', 'Sections');
-  rail.innerHTML = '<ol></ol>';
-  const ol = rail.firstChild;
-  cards.forEach((c, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'rail-mark';
-    const t = document.createElement('span'); t.className = 'rail-label'; t.textContent = c.title;
-    b.setAttribute('aria-label', `${c.n} ${c.title}`); b.append(t);
-    b.addEventListener('click', () => go(i));
-    li.append(b); ol.append(li);
-  });
-  document.body.append(rail);
-  const marks = [...rail.querySelectorAll('.rail-mark')];
-  function mark(i) { marks.forEach((m, j) => (j === i ? m.setAttribute('aria-current', 'true') : m.removeAttribute('aria-current'))); }
+  function mark() {} // the side index is gone; the menu shows where you are
 
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

@@ -17,7 +17,7 @@
   --line: rgba(var(--ink-rgb), 0.16);
   --gold: #f6c944;
   --sans: "PEC Text", "PEC Text Fallback", system-ui, sans-serif;
-  --mono: "PEC Mono", "PEC Mono Fallback", ui-monospace, monospace;
+  --mono: var(--sans); /* one font on the page; the mono face draws only the code in the field */
   --pad: clamp(20px, 4vw, 64px);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --step-0: clamp(1rem, 0.94rem + 0.3vw, 1.2rem);
@@ -56,10 +56,6 @@ button, select, input { font: inherit; color: inherit; }
 @media (max-width: 700px) { .foot-credit { padding-left: 0; } }
 .foot-mark { width: 18px; aspect-ratio: 642 / 627; background: var(--ink-3);
   -webkit-mask: url("../img/signet-mask.svg") center / contain no-repeat; mask: url("../img/signet-mask.svg") center / contain no-repeat; }
-/* the header signet: the spiral drawn as is, the Earth inside it turning (js/main.js draws it) */
-.brand-mark { position: relative; width: 42px; aspect-ratio: 642 / 627; color: var(--ink); }
-.brand-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.brand-globe { position: absolute; left: 11.66%; top: 33.81%; width: 28.82%; height: 29.51%; }
 .brand-name { font: 600 0.95rem/1 var(--sans); letter-spacing: 0.01em; }
 .top-nav { display: flex; align-items: center; gap: 8px; }
 .top-links { display: flex; gap: 2px; margin: 0 6px 0 0; padding: 0; list-style: none; }
@@ -264,7 +260,6 @@ html.panel-open .top-links { opacity: 0; pointer-events: none; }
   .col--left, .col--right, .col--center, .hero-copy, .team, .contact, .statement--center, .title { grid-column: 1 / -1; }
   .s--hero, .s--question, .s--beat, .s--strand, .s--looking { align-items: end; }
   .people { grid-template-columns: 1fr; }
-  .brand-name { display: none; }
   /* on a phone the panel rises from the bottom edge the same way, as a sheet */
   .gh { top: auto; left: 0; right: 0; bottom: -24px; width: auto; height: calc(72svh + 24px); padding: 0 0 24px; border-left: 0; border-top: 1px solid var(--line);
     border-radius: 16px 16px 0 0; transform: translateY(100%); }
@@ -365,3 +360,8 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
   .gh-toggle, .ov-toggle, .mode-toggle, .tabs, .gh { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .gh-toggle, .mode-toggle, .tabs { background: rgba(var(--ground-rgb), 0.86); }
 }
+
+/* hidden for now (kept in the page so it can come back), and headings kept for screen readers only */
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.mails small { font: 400 0.8rem/1 var(--sans); letter-spacing: 0.02em; color: var(--ink-3); vertical-align: middle; }

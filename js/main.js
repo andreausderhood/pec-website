@@ -69,48 +69,15 @@ async function boot() {
   }
 
   // ----- sections pick the scene
-  const sections = [...document.querySelectorAll('[data-scene]')].map((el) => ({ el, name: el.dataset.scene, focus: [0, 0] }));
+  const sections = [...document.querySelectorAll('[data-scene]:not([hidden])')].map((el) => ({ el, name: el.dataset.scene, focus: [0, 0] }));
   // a scene or colours picked in the parameters hold until the reader reaches the next section,
   // then the page takes over again; every other setting keeps running as it was
   let current = null; let override = null; let paletteOverride = null;
   const navLinks = [...document.querySelectorAll('.top-link')];
   const sceneLabel = document.querySelector('.gh-toggle-scene');
   let gh = null; let nav = null;
-  function showScene(n) { if (sceneLabel) sceneLabel.textContent = labelFor(n); if (gh) gh.setScene(n); caption(n); }
+  function showScene(n) { if (sceneLabel) sceneLabel.textContent = labelFor(n); if (gh) gh.setScene(n); }
 
-  // ----- the plate caption: what the picture is, set small in the corner like a figure in an atlas
-  // (specimens carry their Latin name and field; the drawn scenes are described plainly, with no source claimed)
-  const DRAWN = {
-    earth: ['The Earth', 'Signet · the planet turning, set as dots'],
-    dunes: ['Dunes', 'Drawn field · wind ripples over layered noise'],
-    growth: ['Gray–Scott reaction–diffusion', 'Pattern formation · two chemicals that feed and decay'],
-    phyllotaxis: ['Golden-angle spiral', 'Botany · 137.5° between one seed and the next'],
-    forest: ['Sihlwald forest', 'Drawn field · canopy'],
-    glacier: ['Glacier', 'Drawn field · ice'],
-  };
-  const cap = document.createElement('p');
-  cap.className = 'plate-cap'; cap.setAttribute('aria-hidden', 'true');
-  cap.innerHTML = '<span class="plate-n"></span><span class="plate-name"></span><span class="plate-dom"></span>';
-  document.body.append(cap);
-  let capFor = null;
-  function caption(n) {
-    if (capFor === n) return;
-    capFor = n;
-    const i = sections.findIndex((x) => x.name === n);
-    const put = (name, dom) => {
-      if (capFor !== n) return;
-      cap.classList.remove('is-on');
-      setTimeout(() => {
-        if (capFor !== n) return;
-        cap.querySelector('.plate-n').textContent = i >= 0 ? 'Fig. ' + String(i + 1).padStart(2, '0') : 'Fig.';
-        cap.querySelector('.plate-name').textContent = name;
-        cap.querySelector('.plate-dom').textContent = dom;
-        cap.classList.add('is-on');
-      }, 260);
-    };
-    if (DRAWN[n]) put(...DRAWN[n]);
-    else if (spec(n)) loadSpecimen(n).then((sp) => put((sp.latin || sp.label).split(' · ')[0], sp.rule.domain || sp.label)) // the name only: a source named in the library's Latin line is not ours to vouch for.catch(() => put(labelFor(n), ''));
-  }
   function apply(sec) {
     const moved = current && current !== sec;
     current = sec;
@@ -291,7 +258,7 @@ async function boot() {
     }).catch((e) => console.warn('earth map', e));
   // the signet's disc in ink with the continents cut out, as in the logo, seen turning
   function drawBrandGlobe(dt) {
-    if (!land) return;
+    if (!land || !brand) return;
     brandSpin -= dt * 0.16 * (reduce ? 0 : 1); brandAcc += dt;
     if (brandAcc < 1 / 30) return; brandAcc = 0;
     const N = brand.width, ctx = brand.getContext('2d'), img = ctx.createImageData(N, N), o = img.data;
@@ -315,7 +282,7 @@ async function boot() {
   const BPM = 112; const GROUPS = [2, 3, 4, 3];
   const groupLen = GROUPS.reduce((a, b) => a + b, 0);
   let beats = 0; let timeScale = 0.6; let last = performance.now();
-  let mixT = 1; const glitch = { next: performance.now() + 2500, end: 0 };
+  let mixT = 1;
   const lastBeat = [0, 0, 0, 0];
   const visible = () => !document.hidden;
 
@@ -329,18 +296,6 @@ async function boot() {
     if (S.mix === 0) mixT = 0;
     if (S.mix < 1) { mixT = Math.min(1, mixT + dt / 2.2); S.mix = mixT * mixT * (3 - 2 * mixT); } else mixT = 0;
 
-    // now and then a glitch: a band of code tears for a few frames
-    if (!reduce) {
-      if (now > glitch.next) {
-        glitch.end = now + 90 + Math.random() * 260;
-        glitch.next = glitch.end + 2600 + Math.random() * 5200;
-        const H = innerHeight * S.dpr;
-        S.glitch = [Math.random() * H, (4 + Math.random() * (Math.random() < 0.3 ? 90 : 26)) * S.dpr, (24 + Math.random() * 150) * S.dpr, 1];
-        S.glitchSeed = Math.random() * 100;
-      }
-      if (now < glitch.end) { S.glitch[3] = Math.random() < 0.8 ? 1 : 0; if (Math.random() < 0.25) S.glitchSeed = Math.random() * 100; }
-      else S.glitch[3] = 0;
-    }
     drawBrandGlobe(dt);
 
     // pulse
@@ -378,7 +333,7 @@ async function boot() {
 // eclipse and the daylight out of it: the page dims before totality, then the day spreads dot by dot from the knob.
 // The text fades low before totality and each block comes back once the light has passed all of it.
 let landMap = null;
-const TEXT = 'main .s > *, .brand, .top-links, .plate-cap, .rail, .ed';
+const TEXT = 'main .s > *, .brand, .top-links, .ed';
 function setupMode(field, hooks) {
   const root = document.documentElement;
   const btn = document.createElement('button');

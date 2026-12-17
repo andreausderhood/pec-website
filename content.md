@@ -10,25 +10,24 @@ Keep the part before the colon as it is: it says where the words go on the page.
 One line per entry; a line may be as long as it needs to be.
 
 ## nav
-question: The question
-work: The work
+question: Context
+work: Exploration
+studio: Studio
 team: Team
 contact: Contact
 
 ## hero
-eyebrow: Planet Earth Corp · Zurich
 headline: What if the Earth owned the company?
 lead: Planet Earth Corp is a multi-year inquiry into a simple gap: every business takes from the planet, and the planet never gets the bill. We ask what changes when it does, and how design can make that visible.
-link: Read the idea →
 
 ## question
-heading: The question
+heading: Context
 beat-1: The economy counts what it sells, not what it uses up. Planet Earth Corp takes the planet's side of the ledger seriously. Rather than inventing a new economic system, we ask what happens when we change who the existing one works for.
 beat-2: Companies are legally bound to act in the interest of their owners. If the planet is that owner, represented by Careholders rather than shareholders, extraction and ecological damage stop being free. They show up on the balance sheet as a liability.
-beat-3: We ask how design can make those claims visible, so the origin of an object, its material, its data, and its process can be shown to whoever holds it.
+beat-3: We ask how design can make that side of the ledger visible, so the origin of an object, its material, its data, and its process can be shown to whoever holds it.
 
 ## work
-heading: Three strands we are exploring now
+heading: Three themes of exploration
 materials-title: Materials
 materials: Which natural and regenerative materials can carry the idea, and how do they behave when they are made?
 data-title: Data
@@ -45,7 +44,7 @@ member-1-name: Erika Marthins
 member-1-bio: Trained in design and research at ECAL and ETH Zürich (MAS Architecture & Digital Fabrication), Erika works at the intersection of material research, digital fabrication, and sensory experience. Formerly at SPACE10 and ETH Design++, she translates emerging technologies and ecological systems into physical encounters, from edible robotics to optical material studies. Founder of Studio Marthins, Swiss Design Awards finalist, and SNSF researcher at ECAL, with work shown at the Vitra Design Museum, Milan Design Week, and Ars Electronica.
 member-2-name: André Rivas
 member-2-bio: Trained in industrial design at ZHdK, André has spent 20 years working along the product value chain at the intersection of product, gastronomy, and design. Bridging hospitality, cultural projects, and circular production systems, he focuses on how raw materials and complex ideas become tangible, scalable objects. Co-founder of Flocka Soda (Swiss Design Collection, Museum für Gestaltung Zürich) and initiator of Planet Earth Corp.
-photo-alt: Erika Marthins and André Rivas, crouching side by side.
+photo-alt:
 
 ## studio
 heading: Studio: Potentials, Zurich
@@ -57,7 +56,9 @@ text: Conversations with material researchers, makers, laboratories, and partner
 
 ## contact
 heading: Contact
-email-1: andre@rivas.ch
-email-2: studiomarthins@gmail.com
+name-1: André Rivas
+linkedin-1: https://www.linkedin.com/in/andrerivaszh/
+name-2: Erika Marthins
+linkedin-2: https://www.linkedin.com/in/erikamarthins/
 note: A page for the first product will be shared here when it is ready.
-footer: © Planet Earth Corp · Potentials · Zurich
+footer: © Planet Earth Corp · Potentials
