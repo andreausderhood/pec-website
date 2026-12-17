@@ -253,6 +253,37 @@ void main(){
   o = vec4(clamp(a,0.0,1.0), clamp(b,0.0,1.0), 0.0, 1.0);
 }`;
 
+// The section's title grows here: the same Gray-Scott growth, confined to the letters of one word.
+// Its grid is the word's box on screen, a little over a point to a cell, so the growth moves with the word.
+const TRD = `#version 300 es
+precision highp float;
+uniform sampler2D uState, uMask;
+uniform vec2 uSize;
+uniform float uF, uK, uSeedN;
+uniform int uInit;
+out vec4 o;
+${NOISE}
+void main(){
+  vec2 uv = gl_FragCoord.xy/uSize;
+  float m = smoothstep(0.25, 0.75, texture(uMask, uv).r);
+  if (uInit == 1) {
+    float b = step(0.8, h2(floor(gl_FragCoord.xy/7.0) + uSeedN))*step(0.9, m);
+    o = vec4(1.0 - 0.5*b, 0.25*b, 0.0, 1.0); return;
+  }
+  vec2 t = 1.0/uSize;
+  vec2 c = texture(uState, uv).rg;
+  vec2 l = -c
+    + 0.2*(texture(uState, uv+vec2(t.x,0)).rg + texture(uState, uv-vec2(t.x,0)).rg
+         + texture(uState, uv+vec2(0,t.y)).rg + texture(uState, uv-vec2(0,t.y)).rg)
+    + 0.05*(texture(uState, uv+t).rg + texture(uState, uv-t).rg
+          + texture(uState, uv+vec2(t.x,-t.y)).rg + texture(uState, uv+vec2(-t.x,t.y)).rg);
+  float a = c.r, b = c.g, abb = a*b*b;
+  a += 1.0*l.r - abb + uF*(1.0-a);
+  b += 0.5*l.g + abb - (uK+uF)*b;
+  b *= m;                                  // nothing grows outside the letters
+  o = vec4(clamp(a,0.0,1.0), clamp(b,0.0,1.0), 0.0, 1.0);
+}`;
+
 const SCREEN = `#version 300 es
 precision highp float;
 uniform sampler2D uCode, uField;
@@ -275,6 +306,9 @@ uniform vec4 uGlobe;          // centre x, y, radius (device px), visibility
 uniform float uSpin;
 uniform vec4 uGlitch;         // band centre y, half height, shift, strength
 uniform float uGlitchSeed;
+uniform sampler2D uTitle, uTitleMask, uSym;
+uniform vec4 uTitleR;         // the title's box: left, bottom, right, top (device px)
+uniform float uTitleA;        // how much of it shows
 out vec4 o;
 ${NOISE}
 
@@ -297,6 +331,16 @@ vec2 codeAt(vec2 px){
 }
 
 vec2 fieldAt(vec2 px){ return texture(uField, px/uRes).rg; }
+
+// the title at a device pixel: the letters lift the code a little, their growth lifts it more
+float titleAt(vec2 p){
+  if (uTitleA < 0.002) return 0.0;
+  vec2 uv = vec2((p.x - uTitleR.x)/(uTitleR.z - uTitleR.x), (uTitleR.w - p.y)/(uTitleR.w - uTitleR.y));
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  float m = texture(uTitleMask, uv).r;
+  float b = texture(uTitle, uv).g;
+  return uTitleA*m*(0.4 + 0.6*smoothstep(0.1, 0.3, b));
+}
 
 vec3 lensContent(int mode, vec2 c, vec2 rel, float zoom){
   float g = 7.0*uDpr;
@@ -412,6 +456,10 @@ void main(){
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
   col += ramp(fc.y)*hd*0.6*mix(0.25, 1.0, clr);
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
+  // the section's title lives in the code: where its growth runs, the characters brighten and take the palette's
+  // warm end; there is no letter drawn, only code that is lit differently, so the word is there when you look for it
+  float tt = titleAt(px);
+  if (tt > 0.0) col = mix(col, mix(uInk*0.9, ramp(0.85), 0.55), code.x*tt*0.8);
   if (g > 0.0) {                                          // colour fringes at the tear
     col.r += codeAt(cpx + vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[2].r;
     col.b += codeAt(cpx - vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[0].b;
@@ -421,19 +469,28 @@ void main(){
     float rr = length(d);
     float inside = 1.0 - smoothstep(1.0 - 1.4/uGlobe.z, 1.0, rr);
     col = mix(col, uBg, inside*uGlobe.w*0.94);            // the body, dark, so the dots read
-    vec2 dc = (cc - uGlobe.xy)/uGlobe.z;                   // every dot asks the planet at its centre
+    // the planet is set in money: every cell holds one of $ £ ¥ ₿, sized by the tone there,
+    // and each cell trades its sign for the next one at its own moment, like a ticker
+    float gp = 9.0*uDpr;
+    vec2 gcell = floor(px/gp), gc = (gcell + 0.5)*gp;
+    vec2 dc = (gc - uGlobe.xy)/uGlobe.z;                   // every cell asks the planet at its centre
     float r2c = dot(dc, dc), rc = sqrt(r2c);
     vec4 p = vec4(0.0);
     if (r2c < 1.0) p = planetAt(dc, r2c);
     else if (rc < 1.14) p = vec4(0.3*exp(-(rc - 1.0)*22.0), 0.08, 0.0, 0.0);
     if (p.x > 0.004) {
-      float pr = pitch*0.52*sqrt(clamp(p.x, 0.0, 1.0));   // dot area follows the tone
-      float pd = 1.0 - smoothstep(pr - 0.7*uDpr, pr + 0.5*uDpr, length(px - cc));
+      float gh = h2(gcell + 7.3);
+      float sym = mod(floor(uTime*0.4 + gh*9.0) + floor(gh*4.0), 4.0);
+      float sz = gp*(0.45 + 0.85*sqrt(clamp(p.x, 0.0, 1.0)));
+      vec2 q = vec2((px.x - gc.x)/sz + 0.5, 0.5 - (px.y - gc.y)/sz);
+      float pd = 0.0;
+      if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) pd = texture(uSym, vec2((sym + q.x)*0.25, q.y)).a;
+      pd *= 0.55 + 0.45*clamp(p.x*1.6, 0.0, 1.0);
       vec3 pc = mix(ramp(p.y), uInk, p.z*0.8);
       pc = mix(pc, uAccent, clamp(p.w*1.6, 0.0, 1.0));
       col += pc*pd*uGlobe.w;
       // the continents are written in the page's code
-      float ca = code.x*smoothstep(0.3, 0.7, p.x)*(1.0 - p.z)*0.7*step(r2c, 1.0);
+      float ca = code.x*smoothstep(0.3, 0.7, p.x)*(1.0 - p.z)*0.35*step(r2c, 1.0);
       col = mix(col, pc, ca*uGlobe.w);
     }
   }
@@ -501,7 +558,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
     return { p, u };
   }
-  const P = { field: prog(FIELD), screen: prog(SCREEN), rd: floatRT ? prog(RD) : null };
+  const P = { field: prog(FIELD), screen: prog(SCREEN), rd: floatRT ? prog(RD) : null, trd: floatRT ? prog(TRD) : null };
 
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
@@ -536,6 +593,72 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     lines,
   };
   let codeTex, fieldRT, rdA, rdB, codeCanvas;
+
+  // the four signs the planet is set in, side by side in one strip, white on clear
+  const symTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '700 50px "PEC Text", "PEC Text Fallback", system-ui, sans-serif';
+    ['$', '£', '¥', '₿'].forEach((ch, i) => x.fillText(ch, i * 64 + 32, 34));
+    const t = tex(256, 64);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    return t;
+  })();
+
+  // the title: one word, its letters as a mask, and the growth inside them
+  const T = { key: '', a: 0, want: 0, rect: [0, 0, 0, 0], steps: 0, n: 0 };
+  let tA = null, tB = null, tMask = null, tCanvas = null;
+  function setTitle(spec) {
+    if (!P.trd) return;
+    if (!spec) { T.want = 0; return; }
+    const { word, w, h, font, size, spacing = 0, settle = 0 } = spec;
+    T.want = 1;
+    const key = `${word}|${Math.round(w)}x${Math.round(h)}|${font}`;
+    if (key === T.key) return;
+    T.key = key;
+    const k = 1 / 1.25;                                  // a little over a point to a cell
+    const gw = Math.max(8, Math.round(w * k)), gh = Math.max(8, Math.round(h * k));
+    for (const t of [tA, tB]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.fb); }
+    const o = { internal: gl.RGBA16F, type: gl.HALF_FLOAT };
+    tA = target(gw, gh, o); tB = target(gw, gh, o);
+    tCanvas = tCanvas || document.createElement('canvas'); tCanvas.width = gw; tCanvas.height = gh;
+    const c = tCanvas.getContext('2d');
+    c.fillStyle = '#000'; c.fillRect(0, 0, gw, gh);
+    c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.font = font.replace(/[\d.]+px/, `${(size * k).toFixed(2)}px`);
+    if ('letterSpacing' in c) c.letterSpacing = `${(spacing * k).toFixed(2)}px`;
+    const m = c.measureText(word);
+    const fa = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent, fd = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
+    c.fillText(word, 0, (gh - (fa + fd)) / 2 + fa);
+    if (tMask) gl.deleteTexture(tMask);
+    tMask = tex(gw, gh);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, tCanvas);
+    // sow it: a sprinkle of growth inside the letters, a new sprinkle each time
+    gl.useProgram(P.trd.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tA.fb); gl.viewport(0, 0, gw, gh);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(P.trd.u.uMask, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(P.trd.u.uInit, 1); gl.uniform2f(P.trd.u.uSize, gw, gh); gl.uniform1f(P.trd.u.uSeedN, (T.n++ * 17.31) % 97);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1i(P.trd.u.uInit, 0);
+    T.steps = 0;
+    for (let i = 0; i < settle; i++) stepTitle();
+  }
+  function stepTitle() {
+    const u = P.trd.u;
+    gl.useProgram(P.trd.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tB.fb); gl.viewport(0, 0, tB.w, tB.h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA.t); gl.uniform1i(u.uState, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(u.uMask, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform2f(u.uSize, tB.w, tB.h); gl.uniform1f(u.uF, 0.0545); gl.uniform1f(u.uK, 0.062);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    [tA, tB] = [tB, tA];
+    T.steps++;
+  }
 
   // the planet: its map and its city lights, loaded after the page shows
   let earthTex = null, lightsTex = null;
@@ -666,6 +789,9 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     if (S.modeB === SPECIMEN_MODE && S.specB && due(S.specB, slot[1])) drawSlot(1, S.specB);
     if (S.mix < 1 && S.modeA === SPECIMEN_MODE && S.specA && due(S.specA, slot[0])) drawSlot(0, S.specA);
     if (needRD) for (let i = 0; i < rdSteps; i++) stepRD();
+    // the title grows until it has filled its letters, then holds still and costs nothing
+    T.a += (T.want - T.a) * Math.min(1, dt * 2.5);
+    if (tA && T.a > 0.002 && T.steps < 2400) for (let i = 0; i < Math.max(rdSteps, 2) + 4; i++) stepTitle();
 
     // pass 1: the field
     const F = P.field, fu = F.u;
@@ -715,6 +841,13 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, lightsTex); gl.uniform1i(u.uLights, 3);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform4f(u.uGlitch, ...S.glitch); gl.uniform1f(u.uGlitchSeed, S.glitchSeed);
+    const tr = T.rect;
+    gl.uniform4f(u.uTitleR, tr[0] * dpr, (H - tr[3]) * dpr, tr[2] * dpr, (H - tr[1]) * dpr);
+    gl.uniform1f(u.uTitleA, tA ? T.a : 0);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tA ? tA.t : null); gl.uniform1i(u.uTitle, 4);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(u.uTitleMask, 5);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, symTex); gl.uniform1i(u.uSym, 6);
+    gl.activeTexture(gl.TEXTURE0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -726,6 +859,10 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     eclipse: ({ front, dim, day }) => { if (front) S.front = front; if (dim != null) S.dim = dim; if (day != null) S.dayAll = day; },
     state: S, resize, render, buildCode, loadEarth,
     hasGrowth: !!P.rd,
+    hasTitles: !!P.trd,
+    // the section's title: { word, w, h, font, size, spacing, settle } in CSS px, or null to let it fade
+    title: setTitle,
+    titleRect: (r) => { T.rect = [r.left, r.top, r.right, r.bottom]; },
     // name: one of SCENES or a specimen id. Resolves once a specimen has loaded.
     async scene(name, focus, immediate = false) {
       let mode = SCENES.indexOf(name), spec = null;

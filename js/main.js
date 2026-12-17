@@ -33,12 +33,24 @@ async function sourceLines() {
 
 
 async function boot() {
-  await Promise.race([document.fonts.load('12px "PEC Mono"'), new Promise((r) => setTimeout(r, 1500))]);
+  await Promise.race([Promise.all([document.fonts.load('12px "PEC Mono"'), document.fonts.load('800 100px "PEC Text"')]),
+    new Promise((r) => setTimeout(r, 1500))]);
   const field = createField(canvas, { lines: await sourceLines(), loadSpecimen });
   const modeHooks = { change: () => {} };
   setupMode(field, modeHooks);
   if (!field) { document.documentElement.classList.add('no-gl'); revealAll(); return; }
   const S = field.state;
+  // the section titles are drawn by the field; the words stay in the page, invisible, for reading aloud and selecting
+  if (field.hasTitles) document.documentElement.classList.add('field-titles');
+  let titleEl = null;
+  function titleFor(sec) {
+    titleEl = sec?.el.querySelector('[data-title]') || null;
+    if (!titleEl) { field.title(null); return; }
+    const r = titleEl.getBoundingClientRect(), cs = getComputedStyle(titleEl);
+    field.title({ word: titleEl.textContent.trim(), w: r.width, h: r.height, size: parseFloat(cs.fontSize),
+      spacing: parseFloat(cs.letterSpacing) || 0, font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, settle: reduce ? 1600 : 0 });
+    field.titleRect(r);
+  }
 
   // ----- size
   // a phone draws the field at one pixel per point: the dots keep their size, the graphics chip does a quarter of the work
@@ -52,6 +64,7 @@ async function boot() {
     field.resize(innerWidth, fieldH(), Math.min(devicePixelRatio || 1, dprCap));
     sections.forEach((s) => (s.focus = focusFor(s.el.dataset.side)));
     if (current) field.scene(override || current.name, current.focus, true);
+    if (current) titleFor(current);
   }
   let panelOpen = false;
   function focusFor(side) {
@@ -81,6 +94,7 @@ async function boot() {
   function apply(sec) {
     const moved = current && current !== sec;
     current = sec;
+    titleFor(sec);
     navLinks.forEach((a) => {
       const t = document.querySelector(a.getAttribute('href'));
       const on = !!t && (t === sec.el || sectionsAfter(t).includes(sec.el));
@@ -199,8 +213,6 @@ async function boot() {
     };
     buildHandover();
     addEventListener('resize', () => { if (!wide) return; clearTimeout(buildHandover.t); buildHandover.t = setTimeout(buildHandover, 250); });
-    const img = document.querySelector('.photo img');
-    if (!touch) gsap.fromTo(img, { scale: 1.06, yPercent: -2 }, { scale: 1.0, yPercent: 2, ease: 'none', scrollTrigger: { trigger: '.photo', start: 'top bottom', end: 'bottom top', scrub: true } });
   } else revealAll();
 
   // ----- clearings follow the words
@@ -315,6 +327,7 @@ async function boot() {
         && +(gsap?.getProperty(el.closest('.s > *') || el, 'opacity') ?? 1) > 0.35) rects.push(r);
     }
     S.rects = rects.slice(0, 6);
+    if (titleEl) field.titleRect(titleEl.getBoundingClientRect());
 
     // the lens: off unless chosen in the parameters; then it rests on the scene's centre
     const L0 = lenses[0];
