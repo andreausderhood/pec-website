@@ -77,9 +77,9 @@ vec2 earth(vec2 p){
   }
   if (s < core+0.04 || s > 1.0) return vec2(0.0, s);
   float ang = atan(q.y, q.x - k*s);
-  // the spiral breathes: from a few arms to many and back, so the planet's rings expand outward
-  float grow = 0.5 - 0.5*cos(uTime*0.16);
-  float turns = uTurns*mix(0.22, 1.7, grow*grow*(3.0 - 2.0*grow));
+  // the spiral starts with the signet's own number of turns and slowly winds up to about twice as many, then back
+  float grow = 0.5 - 0.5*cos(uTime*0.06);
+  float turns = uTurns*mix(1.0, 2.1, grow*grow*(3.0 - 2.0*grow));
   float band = fract(s*turns - ang/6.2831853 - uTime*uFlow*0.025);
   float w = 0.46 - 0.18*s;
   float stripe = smoothstep(0.0, 0.035, band) - smoothstep(w, w+0.035, band);
@@ -256,36 +256,6 @@ void main(){
   o = vec4(clamp(a,0.0,1.0), clamp(b,0.0,1.0), 0.0, 1.0);
 }`;
 
-// Living matter on the dot screen (the Contact page): one cell per dot of the 5 px screen, Conway's rule
-// with an age, so every cell grows old and dies (entropy) instead of settling forever, and an afterglow
-// as it goes. Sown where a hand moves, and now and then on its own. r alive, g age, b afterglow.
-const LIFE = `#version 300 es
-precision highp float;
-uniform sampler2D uState;
-uniform vec2 uSize;
-uniform vec4 uSeed;      // x, y (cells), radius (cells), density
-uniform float uRand;
-out vec4 o;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uRand)*43758.5453); }
-void main(){
-  ivec2 c = ivec2(gl_FragCoord.xy), sz = ivec2(uSize);
-  vec4 s = texelFetch(uState, c, 0);
-  int n = 0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    if (i == 0 && j == 0) continue;
-    n += texelFetch(uState, (c + ivec2(i, j) + sz) % sz, 0).r > 0.5 ? 1 : 0;
-  }
-  bool alive = s.r > 0.5;
-  float age = s.g, glow = s.b*0.82;
-  bool next = alive ? (n == 2 || n == 3) : (n == 3);
-  if (alive && next) { age += 1.0/40.0; if (age >= 0.99) next = false; }
-  if (!alive && next) age = 0.0;
-  if (alive && !next) glow = 1.0;
-  vec2 d = gl_FragCoord.xy - uSeed.xy;
-  if (uSeed.z > 0.0 && dot(d, d) < uSeed.z*uSeed.z && hash(gl_FragCoord.xy) < uSeed.w) { next = true; age = 0.0; }
-  o = vec4(next ? 1.0 : 0.0, next ? age : 0.0, next ? 0.0 : glow, 1.0);
-}`;
-
 // The section's title grows here: the same Gray-Scott growth, confined to the letters of one word.
 // Its grid is the word's box on screen, a little over a point to a cell, so the growth moves with the word.
 const TRD = `#version 300 es
@@ -339,8 +309,7 @@ uniform vec4 uGlobe;          // centre x, y, radius (device px), visibility
 uniform float uSpin;
 uniform vec4 uGlitch;         // band centre y, half height, shift, strength
 uniform float uGlitchSeed;
-uniform sampler2D uTitle, uTitleMask, uSym, uLife;
-uniform float uLifeA;          // how much of the living matter shows
+uniform sampler2D uTitle, uTitleMask, uSym;
 uniform float uCellW;
 uniform vec4 uTitleR;         // the title's box: left, bottom, right, top (device px)
 uniform float uTitleA;        // how much of it shows
@@ -528,13 +497,12 @@ void main(){
   // halftone: the field as a fine screen of dots, the code runs over it
   float pitch = 5.0*uDpr;
   vec2 cc = (floor(px/pitch) + 0.5)*pitch;
-  // the pointer is a hand in the matter: near it the picture's dots are pushed outward and some come loose
+  // the pointer is a quiet hand in the matter: near it the picture's dots lean a little away and swell slightly
   vec2 pd = cc - uPtr.xy;
-  float rad = 110.0*uDpr;
+  float rad = 120.0*uDpr;
   float near = uPtr.z*exp(-dot(pd, pd)/(rad*rad));
   float hh = fract(sin(dot(floor(cc/pitch), vec2(41.3, 289.1)))*15731.743);
-  vec2 fc = fieldAt(cc - normalize(pd + 0.001)*near*rad*0.32);
-  fc.x *= smoothstep(near*0.55 - 0.08, near*0.55 + 0.08, hh);
+  vec2 fc = fieldAt(cc - normalize(pd + 0.001)*near*rad*0.14);
   // the section's title is set in the dot screen: inside its letters each dot is a little fuller and brighter,
   // in the picture's own colours, so the word is there when you look for it and part of the same screen
   // the title is living matter: it gathers out of loose dots, holds, then falls into entropy and gathers again.
@@ -543,11 +511,11 @@ void main(){
   float ent = uTitleE;
   vec2 q = cc/(uDpr*90.0) + vec2(uTime*0.05, -uTime*0.04);
   vec2 bendV = vec2(vnoise(q) - 0.5, vnoise(q + 17.3) - 0.5);
-  float entL = max(ent, near*0.85);
-  vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*entL*entL) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0) - normalize(pd + 0.001)*near*rad*0.45;
+  float entL = max(ent, near*0.35);
+  vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*entL*entL) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0) - normalize(pd + 0.001)*near*rad*0.2;
   float tc = titleAt(sc)*smoothstep(entL - 0.08, entL + 0.08, hh*0.92 + 0.04);
   // no dots of its own: the letters lift the picture's own dots and shift them along the moving palette
-  float fx = clamp(fc.x + tc*mix(0.48, 0.22, fc.x), 0.0, 1.0);
+  float fx = clamp(fc.x + tc*mix(0.48, 0.22, fc.x) + near*0.05, 0.0, 1.0);
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
   col += rampM(fc.y + 0.38*tc, cc)*hd*(0.6*mix(0.25, 1.0, max(clr, 0.85*tc)) + 0.2*tc);
@@ -565,16 +533,15 @@ void main(){
     // and each cell trades its sign for the next one at its own moment, like a ticker
     float gp = 6.5*uDpr;
     vec2 gcell = floor(px/gp), gc = (gcell + 0.5)*gp;
-    // the pointer reaches into the planet as well: its cells are pushed aside and some of them come loose
+    // the pointer reaches into the planet as well: its cells lean a little aside
     vec2 gpd = gc - uPtr.xy;
     float gnear = uPtr.z*exp(-dot(gpd, gpd)/(rad*rad));
-    vec2 dc = (gc - normalize(gpd + 0.001)*gnear*rad*0.4 - uGlobe.xy)/uGlobe.z;   // every cell asks the planet at its centre
+    vec2 dc = (gc - normalize(gpd + 0.001)*gnear*rad*0.16 - uGlobe.xy)/uGlobe.z;   // every cell asks the planet at its centre
     float r2c = dot(dc, dc), rc = sqrt(r2c);
     vec4 p = vec4(0.0);
     if (r2c < 1.0) p = planetAt(dc, r2c);
     else if (rc < 1.14) p = vec4(0.3*exp(-(rc - 1.0)*22.0), 0.08, 0.0, 0.0);
     float gh = h2(gcell + 7.3);
-    p.x *= smoothstep(gnear*0.6 - 0.08, gnear*0.6 + 0.08, gh);
     if (p.x > 0.004) {
       float sym = mod(floor(uTime*0.4 + gh*9.0) + floor(gh*4.0), 4.0);
       float sz = gp*(0.32 + 1.0*sqrt(clamp(p.x, 0.0, 1.0)));
@@ -589,16 +556,6 @@ void main(){
       float ca = code.x*smoothstep(0.3, 0.7, p.x)*(1.0 - p.z)*0.35*step(r2c, 1.0);
       col = mix(col, pc, ca*uGlobe.w);
     }
-  }
-  // living matter: each living cell is a full dot, violet when born, warming to gold as it ages;
-  // a cell that has just died leaves a small fading dot. Quieter behind the words.
-  if (uLifeA > 0.002) {
-    vec4 L = texelFetch(uLife, ivec2(floor(cc/pitch)), 0);
-    bool on = L.r > 0.5;
-    float lr = pitch*(on ? 0.44 : 0.3*L.b);
-    float ld = 1.0 - smoothstep(lr - 0.7*uDpr, lr + 0.5*uDpr, length(px - cc));
-    vec3 lc = on ? rampM(0.1 + 0.85*L.g, cc)*1.15 : rampM(0.85, cc)*0.7;
-    col = mix(col, lc, ld*uLifeA*mix(0.4, 1.0, clr)*(on ? 1.0 : L.b));
   }
   col *= 1.0 - 0.4*pow(length(uv - 0.5)*1.25, 2.4);
 
@@ -664,7 +621,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
     return { p, u };
   }
-  const P = { field: prog(FIELD), screen: prog(SCREEN), rd: floatRT ? prog(RD) : null, trd: floatRT ? prog(TRD) : null, life: prog(LIFE) };
+  const P = { field: prog(FIELD), screen: prog(SCREEN), rd: floatRT ? prog(RD) : null, trd: floatRT ? prog(TRD) : null };
 
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
@@ -855,30 +812,12 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, codeCanvas);
   }
 
-  let lifeA = null, lifeB = null, lifeT = 0;
-  const LIFE_SEEDS = [];
-  function stepLife() {
-    const u = P.life.u, sd = LIFE_SEEDS.shift();
-    gl.useProgram(P.life.p);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, lifeB.fb); gl.viewport(0, 0, lifeB.w, lifeB.h);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, lifeA.t); gl.uniform1i(u.uState, 0);
-    gl.uniform2f(u.uSize, lifeB.w, lifeB.h); gl.uniform1f(u.uRand, Math.random() * 100);
-    if (sd) gl.uniform4f(u.uSeed, sd[0] / 5, (S.H - sd[1]) / 5, sd[2], sd[3]); else gl.uniform4f(u.uSeed, 0, 0, 0, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    [lifeA, lifeB] = [lifeB, lifeA];
-  }
-
   function resize(W, H, dpr) {
     S.W = W; S.H = H; S.dpr = dpr;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const fw = Math.ceil(W / 2), fh = Math.ceil(H / 2);
     if (fieldRT) { gl.deleteTexture(fieldRT.t); gl.deleteFramebuffer(fieldRT.fb); }
     fieldRT = target(fw, fh);
-    // one life cell per dot of the 5 px screen
-    for (const t of [lifeA, lifeB]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.fb); }
-    const lw = Math.ceil(canvas.width / (5 * dpr)), lh = Math.ceil(canvas.height / (5 * dpr));
-    lifeA = target(lw, lh, { filter: gl.NEAREST }); lifeB = target(lw, lh, { filter: gl.NEAREST });
-    for (const t of [lifeA, lifeB]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (P.rd) {
       const rw = Math.ceil(W / 3.2), rh = Math.ceil(H / 3.2);
       for (const t of [rdA, rdB]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.fb); }
@@ -915,12 +854,6 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
   function render(dt, rdSteps = 8) {
     const { W, H, dpr } = S;
     for (let i = 0; i < 5; i++) for (let c = 0; c < 3; c++) S.pal[i][c] += (S.palTarget[i][c] - S.pal[i][c]) * Math.min(1, dt * 2.2);
-    // living matter: fades in and out with its page, lives at about twelve generations a second
-    S.lifeA = (S.lifeA || 0) + ((S.lifeWant ? 1 : 0) - (S.lifeA || 0)) * Math.min(1, dt * 1.5);
-    if (lifeA && S.lifeA > 0.01) {
-      lifeT += dt;
-      if (lifeT > 0.083) { lifeT = 0; stepLife(); if (LIFE_SEEDS.length) stepLife(); }
-    }
     // the picture glides to a new place (as when the parameters open beside it)
     if (S.focusTo) { const k = Math.min(1, dt * 3); S.focusB = [S.focusB[0] + (S.focusTo[0] - S.focusB[0]) * k, S.focusB[1] + (S.focusTo[1] - S.focusB[1]) * k]; }
     const needRD = P.rd && (S.modeA === 3 || S.modeB === 3);
@@ -998,8 +931,6 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tA ? tA.t : null); gl.uniform1i(u.uTitle, 4);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(u.uTitleMask, 5);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, symTex); gl.uniform1i(u.uSym, 6);
-    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, lifeA ? lifeA.t : null); gl.uniform1i(u.uLife, 7);
-    gl.uniform1f(u.uLifeA, S.lifeA || 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -1016,8 +947,6 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     // the section's title: { word, cx, cy, maxW, maxH, settle } in CSS px, or null to let it fade
     title: setTitle,
     // living matter on the Contact page: on or off, and a handful sown at a point (CSS px)
-    life(on) { S.lifeWant = !!on; },
-    seedLife(x, y, r = 4, density = 0.5) { if (LIFE_SEEDS.length < 6) LIFE_SEEDS.push([x, y, r, density]); },
     // name: one of SCENES or a specimen id. Resolves once a specimen has loaded.
     async scene(name, focus, immediate = false) {
       let mode = SCENES.indexOf(name), spec = null;

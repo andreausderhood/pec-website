@@ -67,6 +67,9 @@ export async function loadSpecimen(id) {
     rule: { equation: f.equation || '', note: f.equationNote || '', domain: f.domain || '', params: f.params || [] },
     tune: (f.params || []).filter((q) => (s.tune || []).includes(q.id)).map((q) => ({ ...q, with: s.link?.[q.id] })),
     params: {},   // what the reader set in the parameters; empty means the plate's own defaults
+    // what a visitor's clicks have added on top, eased in by the page; and the values last drawn
+    bump: {}, shown: {},
+    defaults: Object.fromEntries((f.params || []).map((q) => [q.id, q.default ?? q.def])),
     // a 3D plate builds its scene (and fetches its data) on the first draw; until then it shows a small spinner
     ready: () => (inst.isReady ? inst.isReady() : true),
     // a 3D plate costs a full three.js frame: it is drawn at half size and every third frame,
@@ -81,7 +84,10 @@ export async function loadSpecimen(id) {
       ctx.save();
       try {
         // a plate that would stand nearly still is moved through its own parameters; what the reader set wins
-        const p = s.animate ? { ...s.animate(time), ...out.params } : out.params;
+        const p = s.animate ? { ...s.animate(time), ...out.params } : { ...out.params };
+        // a click moves the value the picture is showing right now, wherever it is in its own cycle
+        for (const k in out.bump) if (out.bump[k]) p[k] = (p[k] ?? out.defaults[k]) + out.bump[k];
+        out.shown = p;
         inst.render(ctx, getTokens(true), time * (s.speed || 1), param, true, p);
         if (small) { const c = canvas.getContext('2d'); c.drawImage(small, 0, 0, canvas.width, canvas.height); }
         return true;

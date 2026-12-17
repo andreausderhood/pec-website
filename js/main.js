@@ -11,6 +11,7 @@ import { createEclipse, easeInOut } from './eclipse.js';
 
 const SCENE_LABEL = { earth: 'Earth', dunes: 'Dunes', phyllotaxis: 'Leaf spiral', growth: 'Growth', glacier: 'Ice', forest: 'Forest', traffic: 'Traffic', clouds: 'Clouds' };
 const spec = (n) => SPECIMENS.find((x) => x.id === n);
+const loaded = {};   // specimens once fetched, by id
 // by day every picture wears the full scale (the style sheet's light mode: the five colours on paper)
 const paletteFor = (n) => (document.documentElement.dataset.mode === 'day' ? 'potentials' : SCENE_PALETTE[n] || spec(n)?.palette || 'potentials');
 const labelFor = (n) => SCENE_LABEL[n] || spec(n)?.label || n;
@@ -99,6 +100,7 @@ async function boot() {
   // a scene or colours picked in the parameters hold until the reader reaches the next section,
   // then the page takes over again; every other setting keeps running as it was
   let current = null; let override = null; let paletteOverride = null;
+  const nudged = {};   // per scene: how far a visitor's clicks have moved it (want), how far it has eased in (now)
   let morphFrom = 0; const scrollPos = () => window.scrollY;
   const navLinks = [...document.querySelectorAll('.top-link')];
   const sceneLabel = document.querySelector('.gh-toggle-scene');
@@ -118,7 +120,7 @@ async function boot() {
     nav?.mark(sections.indexOf(sec));
     if (moved && override) { override = null; gh?.set('scene', 'auto'); }
     if (moved && paletteOverride) { paletteOverride = null; gh?.set('palette', 'auto'); }
-    field.life?.(sec.el.id === 'contact');
+    if (moved) for (const k in nudged) nudged[k].want = 0;   // what a click changed lasts while the reader stays on that page
     if (override) return;
     field.scene(sec.name, sec.focus);
     if (!paletteOverride) field.palette(paletteFor(sec.name));
@@ -138,7 +140,7 @@ async function boot() {
   apply(sections[0]);
   field.scene(sections[0].name, sections[0].focus, true);
   // fetch the section specimens early, so they are ready when the reader arrives
-  sections.forEach((s) => { if (spec(s.name)) loadSpecimen(s.name).catch(() => {}); });
+  sections.forEach((s) => { if (spec(s.name)) loadSpecimen(s.name).then((o) => (loaded[s.name] = o)).catch(() => {}); });
   let wide = true; // set by each resize: whether the width changed (on touch, height-only changes are the address bar)
   addEventListener('resize', () => { wide = realResize(); if (!wide) return; clearTimeout(size.t); size.t = setTimeout(size, 150); });
 
@@ -307,26 +309,52 @@ async function boot() {
     ctx.putImageData(img, 0, 0);
   }
 
-  // ----- the pointer stirs the title: where it moves, the letters' dots are pushed aside and scatter,
-  // the faster it moves the more; they gather again once it has passed
+  // ----- the hand. Moving it is quiet: near it the dots lean a little away and the title stirs.
   let ptrX = -1e4, ptrY = -1e4, ptrV = 0;
   addEventListener('pointermove', (e) => {
     const dx = e.clientX - ptrX, dy = e.clientY - ptrY;
-    if (ptrX > -1e3) ptrV = Math.min(1, ptrV + Math.hypot(dx, dy) / 160);
-    // on the Contact page the hand sows living matter where it moves
-    if (current?.el.id === 'contact' && Math.hypot(e.clientX - lastSow[0], e.clientY - lastSow[1]) > 18) {
-      lastSow = [e.clientX, e.clientY]; field.seedLife?.(e.clientX, e.clientY, 3.5, 0.5);
-    }
+    if (ptrX > -1e3) ptrV = Math.min(1, ptrV + Math.hypot(dx, dy) / 200);
     ptrX = e.clientX; ptrY = e.clientY;
   }, { passive: true });
-  let lastSow = [-1e4, -1e4];
-  // and now and then it sows itself, so the page lives without a hand too (on the picture's side)
-  setInterval(() => {
-    if (reduce || current?.el.id !== 'contact' || document.hidden) return;
-    const W = innerWidth, H = innerHeight;
-    field.seedLife?.(W * (0.45 + Math.random() * 0.5), H * (0.1 + Math.random() * 0.8), 5, 0.42);
-  }, 1400);
   addEventListener('pointerleave', () => { ptrX = ptrY = -1e4; });
+
+  // A click is a cause: the picture's own parameter steps on, eased in over about a second.
+  // At the end of its range it turns round and steps back.
+  const NUDGE = {
+    earth:     { k: 'turns', label: 'spiral turns', step: 2, min: 3, max: 24, dp: 0 },
+    dunes:     { k: 'turns', label: 'ridges', step: 2, min: 3, max: 24, dp: 0 },
+    rossby:    { k: 'waveM', label: 'jet stream waves', step: 1, min: 3, max: 8, dp: 0 },
+    chladni:   { k: 'modeN', label: 'tone n', step: 1, min: 1, max: 9, dp: 1 },
+    romanesco: { k: 'spirals', label: 'spiral spread', step: 0.15, min: 0.5, max: 1.4, dp: 2 },
+    starlings: { k: 'cohesion', label: 'cohesion', step: 0.45, min: 0.2, max: 2, dp: 2 },
+    // these two start downward: the plankton counts no more cells above 1, and brighter glow only saturates the dots
+    plankton:  { k: 'density', label: 'cells', step: 0.25, min: 0.3, max: 1, dp: 2, dir: -1 },
+    foxfire:   { k: 'glow', label: 'glow', step: 0.45, min: 0.2, max: 2, dp: 2, dir: -1 },
+    veiled:    { k: 'unfurl', label: 'veil', step: 0.25, min: 0.12, max: 1, dp: 2, dir: -1 },
+  };
+  const QUIET = 'a, button, input, textarea, select, label, summary, form, nav, header, [role="button"], #gh, .gh-toggle';
+  addEventListener('click', (e) => {
+    if (!current || e.target.closest?.(QUIET) || String(getSelection())) return;
+    const name = override || current.name, n = NUDGE[name];
+    if (!n) return;
+    const sp = spec(name) ? loaded[name] : null;
+    if (spec(name) && !sp) return;
+    const st = (nudged[name] ||= { want: 0, now: 0, dir: n.dir || 1 });
+    const from = sp ? (sp.shown[n.k] ?? sp.defaults[n.k]) + (st.want - st.now) : S[n.k] + (st.want - st.now);
+    let to = from + n.step * st.dir;
+    if (to > n.max || to < n.min) { st.dir = -st.dir; to = from + n.step * st.dir; }
+    to = Math.min(n.max, Math.max(n.min, to));
+    st.want += to - from;
+  });
+  function easeNudges(dt) {
+    for (const name in nudged) {
+      const st = nudged[name], n = NUDGE[name];
+      const inc = (st.want - st.now) * Math.min(1, dt * (reduce ? 20 : 2.4));
+      if (Math.abs(inc) < 1e-5) continue;
+      st.now += inc;
+      if (spec(name)) { if (loaded[name]) loaded[name].bump[n.k] = st.now; } else S[n.k] += inc;
+    }
+  }
 
   // ----- the clock
   const BPM = 112; const GROUPS = [2, 3, 4, 3];
@@ -354,7 +382,8 @@ async function boot() {
 
     drawBrandGlobe(dt);
     ptrV *= Math.pow(0.25, dt);                  // the stir settles in about a second
-    S.pointer = [ptrX, ptrY, reduce ? 0 : 0.35 + 0.65 * ptrV];
+    S.pointer = [ptrX, ptrY, reduce ? 0 : 0.25 + 0.5 * ptrV];
+    easeNudges(dt);
 
     // pulse
     if (!reduce) beats += dt * (BPM / 60) * Math.max(0.5, Math.min(3, timeScale));
