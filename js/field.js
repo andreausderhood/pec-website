@@ -534,13 +534,17 @@ void main(){
     // and each cell trades its sign for the next one at its own moment, like a ticker
     float gp = 6.5*uDpr;
     vec2 gcell = floor(px/gp), gc = (gcell + 0.5)*gp;
-    vec2 dc = (gc - uGlobe.xy)/uGlobe.z;                   // every cell asks the planet at its centre
+    // the pointer reaches into the planet as well: its cells are pushed aside and some of them come loose
+    vec2 gpd = gc - uPtr.xy;
+    float gnear = uPtr.z*exp(-dot(gpd, gpd)/(rad*rad));
+    vec2 dc = (gc - normalize(gpd + 0.001)*gnear*rad*0.4 - uGlobe.xy)/uGlobe.z;   // every cell asks the planet at its centre
     float r2c = dot(dc, dc), rc = sqrt(r2c);
     vec4 p = vec4(0.0);
     if (r2c < 1.0) p = planetAt(dc, r2c);
     else if (rc < 1.14) p = vec4(0.3*exp(-(rc - 1.0)*22.0), 0.08, 0.0, 0.0);
+    float gh = h2(gcell + 7.3);
+    p.x *= smoothstep(gnear*0.6 - 0.08, gnear*0.6 + 0.08, gh);
     if (p.x > 0.004) {
-      float gh = h2(gcell + 7.3);
       float sym = mod(floor(uTime*0.4 + gh*9.0) + floor(gh*4.0), 4.0);
       float sz = gp*(0.32 + 1.0*sqrt(clamp(p.x, 0.0, 1.0)));
       vec2 q = vec2((px.x - gc.x)/sz + 0.5, 0.5 - (px.y - gc.y)/sz);
