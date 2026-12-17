@@ -27,8 +27,7 @@ text-2: Rather than inventing a new economy from scratch, we ask what happens wh
 
 ## method
 heading: Method
-text-1: We ask how design can shape realities by making the invisible visible, experienceable, and tangible. As an independent R&D practice, we unite sensory and digital-fabrication research with circular industrial design.
-text-2: We take planetary data out of screens and turn it into physical objects you can hold, so the origin of a thing, its material, its data, and its process can be felt directly.
+text-1: We ask how planet-centric design can make the invisible visible and turn abstract futures into physical realities. As an independent R&D practice, we unite sensory and digital-fabrication research with industrial and spatial design.
 
 ## team
 heading: Team

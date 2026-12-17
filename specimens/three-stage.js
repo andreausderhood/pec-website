@@ -563,7 +563,10 @@ export function wrap3DSpecimen(meta, buildSceneFn) {
               ctx.restore();
               return;
             }
-            const glCanvas = r.renderFrame(w, h, orbitState || sceneApi.defaultOrbit(time), false);
+            // params.turn: an extra turn of the view around the specimen (radians), set by a visitor's click on the site
+            let orbit = orbitState || sceneApi.defaultOrbit(time);
+            if (params.turn) orbit = { ...orbit, theta: orbit.theta + params.turn };
+            const glCanvas = r.renderFrame(w, h, orbit, false);
             ctx.drawImage(glCanvas, 0, 0, w, h);
             return;
           }

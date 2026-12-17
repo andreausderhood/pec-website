@@ -327,10 +327,10 @@ async function boot() {
     chladni:   { k: 'modeN', label: 'tone n', step: 1, min: 1, max: 9, dp: 1 },
     romanesco: { k: 'spirals', label: 'spiral spread', step: 0.15, min: 0.5, max: 1.4, dp: 2 },
     starlings: { k: 'cohesion', label: 'cohesion', step: 0.45, min: 0.2, max: 2, dp: 2 },
-    // these two start downward: the plankton counts no more cells above 1, and brighter glow only saturates the dots
+    // the plankton starts downward: it counts no more cells above 1
     plankton:  { k: 'density', label: 'cells', step: 0.25, min: 0.3, max: 1, dp: 2, dir: -1 },
-    foxfire:   { k: 'glow', label: 'glow', step: 0.45, min: 0.2, max: 2, dp: 2, dir: -1 },
-    veiled:    { k: 'unfurl', label: 'veil', step: 0.25, min: 0.12, max: 1, dp: 2, dir: -1 },
+    // the mushrooms' own values only change their light, which the dot screen evens out: a click turns the cluster instead
+    foxfire:   { k: 'turn', label: 'view', step: 1.26, min: -1e9, max: 1e9, dp: 2 },
   };
   const QUIET = 'a, button, input, textarea, select, label, summary, form, nav, header, [role="button"], #gh, .gh-toggle';
   addEventListener('click', (e) => {
@@ -340,7 +340,7 @@ async function boot() {
     const sp = spec(name) ? loaded[name] : null;
     if (spec(name) && !sp) return;
     const st = (nudged[name] ||= { want: 0, now: 0, dir: n.dir || 1 });
-    const from = sp ? (sp.shown[n.k] ?? sp.defaults[n.k]) + (st.want - st.now) : S[n.k] + (st.want - st.now);
+    const from = sp ? (sp.shown[n.k] ?? sp.defaults[n.k] ?? 0) + (st.want - st.now) : S[n.k] + (st.want - st.now);
     let to = from + n.step * st.dir;
     if (to > n.max || to < n.min) { st.dir = -st.dir; to = from + n.step * st.dir; }
     to = Math.min(n.max, Math.max(n.min, to));

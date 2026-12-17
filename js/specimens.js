@@ -86,7 +86,7 @@ export async function loadSpecimen(id) {
         // a plate that would stand nearly still is moved through its own parameters; what the reader set wins
         const p = s.animate ? { ...s.animate(time), ...out.params } : { ...out.params };
         // a click moves the value the picture is showing right now, wherever it is in its own cycle
-        for (const k in out.bump) if (out.bump[k]) p[k] = (p[k] ?? out.defaults[k]) + out.bump[k];
+        for (const k in out.bump) if (out.bump[k]) p[k] = (p[k] ?? out.defaults[k] ?? 0) + out.bump[k];
         out.shown = p;
         inst.render(ctx, getTokens(true), time * (s.speed || 1), param, true, p);
         if (small) { const c = canvas.getContext('2d'); c.drawImage(small, 0, 0, canvas.width, canvas.height); }
