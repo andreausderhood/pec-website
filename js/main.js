@@ -265,6 +265,7 @@ async function boot() {
   function setPanel(open) {
     panelOpen = open;
     document.documentElement.classList.toggle('panel-open', open);
+    modeHooks.recolour?.();   // the header toggle is drawn on a canvas: it takes the panel's ink, or it vanishes on the white
     sections.forEach((s) => (s.focus = focusFor(s.el.dataset.side)));
     if (current) field.scene(override || current.name, current.focus);
     if (current) titleFor(current);
@@ -427,6 +428,7 @@ function setupMode(field, hooks) {
   btn.type = 'button'; btn.className = 'mode-toggle';
   document.querySelector('.top-nav').insertBefore(btn, document.querySelector('.gh-toggle'));
   const ui = createEclipse(btn, { getLand: () => landMap });
+  hooks.recolour = ui.colours;
   const CHROME = [btn, document.querySelector('.gh-toggle')].filter(Boolean);
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   const clamp = (x) => Math.min(1, Math.max(0, x));
