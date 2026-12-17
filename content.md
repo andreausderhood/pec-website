@@ -49,7 +49,7 @@ form-email: Email
 form-message: Message
 form-send: Get in touch
 book: Book a meeting
-book-link: https://cal.com/
+book-link: https://cal.com/planetearthcorp/30min
 form-to: 
 
 # Switched off for now: these parts are hidden on the page, not deleted, so they can come back.

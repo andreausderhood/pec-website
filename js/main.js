@@ -490,6 +490,25 @@ reach?.addEventListener('submit', (e) => {
   status.textContent = 'Your mail app opens with the message ready to send.';
 });
 
+// booking: Cal.com's own scheduler opens over the page. Its script loads only when a visitor asks to book,
+// so nobody's visit is reported to Cal.com before that; if it cannot load, the link opens the booking page
+document.querySelector('.reach-book')?.addEventListener('click', (e) => {
+  const href = e.currentTarget.href, m = href.match(/cal\.com\/(.+?)\/?$/);
+  if (!m) return;
+  e.preventDefault();
+  const ns = 'pec';
+  if (!window.Cal) {
+    (function (C, A, L) { const p = (a, ar) => a.q.push(ar); const d = C.document; C.Cal = C.Cal || function () { const cal = C.Cal; const ar = arguments;
+      if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; const sc = d.head.appendChild(d.createElement('script')); sc.src = A; sc.onerror = () => window.open(href, '_blank', 'noopener'); cal.loaded = true; }
+      if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || [];
+        if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); } else p(cal, ar); return; }
+      p(cal, ar); }; })(window, 'https://app.cal.com/embed/embed.js', 'init');
+    window.Cal('init', ns, { origin: 'https://cal.com' });
+    window.Cal.ns[ns]('ui', { theme: document.documentElement.dataset.mode === 'day' ? 'light' : 'dark', hideEventTypeDetails: false, layout: 'month_view' });
+  }
+  window.Cal.ns[ns]('modal', { calLink: m[1], config: { layout: 'month_view' } });
+});
+
 function revealAll() { document.documentElement.classList.add('is-ready', 'is-still'); }
 
 boot().catch((err) => { console.error(err); document.documentElement.classList.add('no-gl'); revealAll(); });
