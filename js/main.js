@@ -108,6 +108,7 @@ async function boot() {
   function apply(sec) {
     const moved = current && current !== sec;
     if (moved) morphFrom = scrollPos();
+    current?.el.classList.remove('is-warp'); sec.el.classList.add('is-warp');
     current = sec;
     titleFor(sec);
     navLinks.forEach((a) => {
@@ -306,6 +307,24 @@ async function boot() {
     ctx.putImageData(img, 0, 0);
   }
 
+  // ----- the words bend with the picture: nearly still at rest, a little on the beat and while scrolling,
+  // most while one picture morphs into the next; only the page in view, never on touch or with reduced motion
+  const warpMap = document.getElementById('warp-map'), warpNoise = document.getElementById('warp-noise');
+  const warpOn = !!warpMap && !reduce && !touch;
+  if (warpOn) document.documentElement.classList.add('warp-on');
+  let warpS = -1, warpF = 0;
+  function warpText(now) {
+    if (!warpOn) return;
+    const morph = 1 - S.mix;
+    const want = 0.7 + 4.2 * Math.sin(Math.PI * Math.min(1, morph)) + Math.min(2.4, Math.abs(velocity) * 0.05) + S.pulse * 0.9;
+    warpS += (want - warpS) * 0.18;
+    if (Math.abs(warpS - +warpMap.getAttribute('scale')) > 0.06) warpMap.setAttribute('scale', warpS.toFixed(2));
+    if (now - warpF > 66) {                       // the noise drifts slowly, redrawn about fifteen times a second
+      warpF = now; const t = now / 1000;
+      warpNoise.setAttribute('baseFrequency', `${(0.011 + 0.0025 * Math.sin(t * 0.37)).toFixed(4)} ${(0.034 + 0.006 * Math.sin(t * 0.23 + 1)).toFixed(4)}`);
+    }
+  }
+
   // ----- the clock
   const BPM = 112; const GROUPS = [2, 3, 4, 3];
   const groupLen = GROUPS.reduce((a, b) => a + b, 0);
@@ -326,11 +345,12 @@ async function boot() {
     if (S.mix === 0) mixT = 0;
     if (S.mix < 1) {
       const d = Math.abs(scrollPos() - morphFrom) / (innerHeight * 0.6);
-      mixT = Math.min(1, Math.max(mixT + dt / 7, d));
+      mixT = Math.min(1, Math.max(mixT + dt / (Math.abs(velocity) > 0.5 ? 7 : 2.6), d));   // at rest (a link, a reload) it finishes in its own time
       S.mix = mixT * mixT * (3 - 2 * mixT);
     } else mixT = 0;
 
     drawBrandGlobe(dt);
+    warpText(now);
 
     // pulse
     if (!reduce) beats += dt * (BPM / 60) * Math.max(0.5, Math.min(3, timeScale));

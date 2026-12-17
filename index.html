@@ -26,6 +26,13 @@
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+  <!-- the words bend a little with the picture behind them: a soft noise displacement, its strength set each frame -->
+  <svg class="warp-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="warp" x="-2%" y="-10%" width="104%" height="120%">
+      <feTurbulence id="warp-noise" type="fractalNoise" baseFrequency="0.011 0.034" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap id="warp-map" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="noscript-ground" aria-hidden="true"></div>
 
