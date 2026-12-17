@@ -409,6 +409,22 @@ html [data-light="day"] :is(.eyebrow, .kicker, .strand-n, .ov-n), html [data-lig
   .person-bio { grid-column: 1 / -1; margin: 0; max-width: none; }
 }
 
-/* the words decode out of the code: a line never re-wraps while its letters change */
-.ln { white-space: nowrap; }
-.ch.is-code { color: var(--p5, #f6c944); opacity: 0.55; }
+/* contact: a short form and a booking link, then the two of us */
+.reach { display: grid; gap: 14px; margin-top: clamp(14px, 2.4vh, 28px); max-width: 34rem; }
+.reach-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.reach label { display: grid; gap: 6px; font: 400 0.74rem/1 var(--sans); letter-spacing: 0.04em; color: var(--ink-3); }
+.reach input, .reach textarea { font: 400 1rem/1.4 var(--sans); color: var(--ink); background: color-mix(in srgb, var(--bg, #05060a) 55%, transparent);
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 2px; resize: vertical; backdrop-filter: blur(6px); }
+.reach input:focus, .reach textarea:focus { outline: none; border-bottom-color: var(--ink); }
+.reach textarea { min-height: 4.2em; }
+.reach-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 6px; }
+.reach-send { font: 600 0.95rem/1 var(--sans); color: var(--bg, #05060a); background: var(--ink); border: 0; border-radius: 999px; padding: 13px 22px; cursor: pointer; }
+.reach-send:hover { background: var(--p5, #f6c944); }
+.reach-book { font: 500 0.95rem/1 var(--sans); color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.reach-book:hover { border-bottom-color: var(--ink); }
+.reach-status { margin: 0; min-height: 1.2em; font-size: 0.82rem; color: var(--ink-2); }
+.people-links { list-style: none; margin: clamp(10px, 2vh, 22px) 0 0; padding: 0; display: flex; gap: 18px; flex-wrap: wrap; }
+.people-links a { font: 500 0.88rem/1 var(--sans); color: var(--ink-2); text-decoration: none; }
+.people-links a:hover { color: var(--ink); }
+.s--contact { grid-template-rows: auto; padding-bottom: clamp(40px, 8vh, 96px); }
+@media (max-width: 520px) { .reach-row { grid-template-columns: 1fr; gap: 12px; } }

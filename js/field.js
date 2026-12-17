@@ -494,20 +494,14 @@ void main(){
   vec2 cc = (floor(px/pitch) + 0.5)*pitch;
   vec2 fc = fieldAt(cc);
   // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
-  float fx = fc.x;
+  // the section's title is set in the dot screen: inside its letters each dot is a little fuller and brighter,
+  // in the picture's own colours, so the word is there when you look for it and part of the same screen
+  float tc = titleAt(cc);
+  float fx = clamp(max(fc.x + 0.4*tc*(1.0 - fc.x), 0.62*tc), 0.0, 1.0);
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
-  col += rampM(fc.y, cc)*hd*0.6*mix(0.25, 1.0, clr);
-  // the section's title is written in the running code itself: around its letters the code goes quiet,
-  // inside them every empty character cell is filled from a nearby line of the same pane, so the word is code too
-  float tt = titleAt(px), tb = titleBox(px);
-  a *= 1.0 - 0.7*tb;
+  col += rampM(mix(fc.y, 0.8, 0.4*tc), cc)*hd*(0.6*mix(0.25, 1.0, max(clr, tc)) + 0.18*tc);
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
-  if (tt > 0.0) {
-    // like a selection in an editor: a faint highlight behind the code, the code in it brighter
-    col += mix(rampM(0.3, px), uInk, 0.3)*0.2*tt;
-    col = mix(col, mix(uInk*0.95, rampM(0.85, px), 0.25), codeTitle(px)*tt*0.9);
-  }
   if (g > 0.0) {                                          // colour fringes at the tear
     col.r += codeAt(cpx + vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[2].r;
     col.b += codeAt(cpx - vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[0].b;

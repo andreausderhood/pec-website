@@ -178,38 +178,19 @@ async function boot() {
   nav = createSections({ sections, lenis, reduce, touch });
   nav.mark(sections.indexOf(current));
 
-  // ----- text: words rise out of the code
+  // ----- text: the words rise quietly; only the background code is animated
   if (!reduce) {
-    // the words decode out of the code: each letter runs through code characters, then settles, left to right
-    const GLYPHS = '{}[]();=<>/*+-_#$£¥₿01|:.&%';
-    const decoders = [];
-    document.querySelectorAll('[data-split], [data-reveal], .person-bio').forEach((el) => {
-      if (el.closest('[hidden]')) return;
-      const split = new SplitText(el, { type: 'lines,chars', linesClass: 'ln', charsClass: 'ch' });
-      let chars = split.chars.map((c) => ({ el: c, t: c.textContent }));
-      // a new width wraps the lines anew (they never wrap by themselves while decoding)
-      addEventListener('resize', () => { clearTimeout(el._rs); el._rs = setTimeout(() => {
-        cancelAnimationFrame(el._dec); split.revert(); split.split(); chars = split.chars.map((c) => ({ el: c, t: c.textContent }));
-      }, 260); });
-      const run = () => {
-        const n = chars.length, start = performance.now(), dur = Math.min(1.5, 0.5 + n * 0.006) * 1000;
-        const at = chars.map((c, i) => (i / n) * dur * 0.7 + Math.random() * dur * 0.3);
-        cancelAnimationFrame(el._dec);
-        const step = (now) => {
-          const e = now - start; let open = 0;
-          chars.forEach((c, i) => {
-            if (c.t.trim() === '') return;
-            if (e >= at[i]) { if (c.el.textContent !== c.t) { c.el.textContent = c.t; c.el.classList.remove('is-code'); } return; }
-            open++;
-            if ((now / 55 | 0) % 2 === i % 2 || c.el.textContent === c.t) { c.el.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; c.el.classList.add('is-code'); }
-          });
-          if (open) el._dec = requestAnimationFrame(step);
-        };
-        el._dec = requestAnimationFrame(step);
-      };
-      decoders.push(run);
-      ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'bottom 15%', onEnter: run, onEnterBack: run });
+    document.querySelectorAll('[data-split]').forEach((el) => {
+      const split = new SplitText(el, { type: 'lines', linesClass: 'ln' });
+      gsap.from(split.lines, {
+        y: 10, opacity: 0, duration: 1.1, ease: 'power2.out', stagger: 0.06,
+        scrollTrigger: { trigger: el, start: 'top 85%' },
+      });
     });
+    document.querySelectorAll('[data-reveal]').forEach((el) => gsap.from(el, {
+      y: 8, opacity: 0, duration: 1.1, ease: 'power2.out',
+      scrollTrigger: { trigger: el, start: 'top 88%' },
+    }));
     document.querySelectorAll('.strand-n').forEach((el) => gsap.from(el, {
       opacity: 0, duration: 1.1, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' },
     }));
@@ -482,6 +463,20 @@ function setupMode(field, hooks) {
   // for checking frames by hand: ?eclipse in the address shows window.pecEclipse.set(p)
   if (/[?&]eclipse\b/.test(location.search)) window.pecEclipse = { set(p) { E.tw?.kill(); E.p = p; frame(); }, go, E, field };
 }
+
+// the contact form needs no server: it opens the visitor's mail app with the message ready to send
+const reach = document.querySelector('.reach');
+reach?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = new FormData(reach), status = reach.querySelector('.reach-status');
+  const name = String(f.get('name') || '').trim(), email = String(f.get('email') || '').trim(), msg = String(f.get('message') || '').trim();
+  if (!name || !msg || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { status.textContent = 'Please add your name, a valid email and a message.'; return; }
+  const to = reach.dataset.to;
+  if (!to) { status.textContent = 'The form is not connected yet. Please use the LinkedIn links below.'; return; }
+  const body = `${msg}\n\n${name}\n${email}`;
+  location.href = `mailto:${to}?subject=${encodeURIComponent('Planet Earth Corp: ' + name)}&body=${encodeURIComponent(body)}`;
+  status.textContent = 'Your mail app opens with the message ready to send.';
+});
 
 function revealAll() { document.documentElement.classList.add('is-ready', 'is-still'); }
 

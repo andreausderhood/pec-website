@@ -44,7 +44,13 @@ name-1: André Rivas
 linkedin-1: https://www.linkedin.com/in/andrerivaszh/
 name-2: Erika Marthins
 linkedin-2: https://www.linkedin.com/in/erikamarthins/
-footer: © Planet Earth Corp · Potentials
+form-name: Name
+form-email: Email
+form-message: Message
+form-send: Get in touch
+book: Book a meeting
+book-link: https://cal.com/
+form-to: 
 
 # Switched off for now: these parts are hidden on the page, not deleted, so they can come back.
 # Their words stay here so the page keeps them.

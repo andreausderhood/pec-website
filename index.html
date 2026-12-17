@@ -152,17 +152,24 @@
       <div class="contact" data-clear>
         <h2 id="c-h" class="field-title" data-title data-c="contact.heading">Contact</h2>
         <p class="statement statement--small" data-split data-c="contact.text">We are looking for conversations with material researchers, makers, laboratories, and partners who want to test what natural materials can do, and what data can ask of a form.</p>
-        <ul class="mails">
-          <li><a href="https://www.linkedin.com/in/andrerivaszh/" data-c="contact.linkedin-1" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-1">André Rivas</span> <small>LinkedIn ↗</small></a></li>
-          <li><a href="https://www.linkedin.com/in/erikamarthins/" data-c="contact.linkedin-2" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-2">Erika Marthins</span> <small>LinkedIn ↗</small></a></li>
+        <form class="reach" data-to="" data-c="contact.form-to" data-c-attr="data-to" novalidate>
+          <div class="reach-row">
+            <label><span data-c="contact.form-name">Name</span><input name="name" type="text" autocomplete="name" required></label>
+            <label><span data-c="contact.form-email">Email</span><input name="email" type="email" autocomplete="email" required></label>
+          </div>
+          <label><span data-c="contact.form-message">Message</span><textarea name="message" rows="3" required></textarea></label>
+          <div class="reach-actions">
+            <button type="submit" class="reach-send" data-c="contact.form-send">Get in touch</button>
+            <a class="reach-book" href="https://cal.com/" data-c="contact.book-link" data-c-attr="href" target="_blank" rel="noopener"><span data-c="contact.book">Book a meeting</span> ↗</a>
+          </div>
+          <p class="reach-status" role="status" aria-live="polite"></p>
+        </form>
+        <ul class="people-links">
+          <li><a href="https://www.linkedin.com/in/andrerivaszh/" data-c="contact.linkedin-1" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-1">André Rivas</span> ↗</a></li>
+          <li><a href="https://www.linkedin.com/in/erikamarthins/" data-c="contact.linkedin-2" data-c-attr="href" rel="noopener" target="_blank"><span data-c="contact.name-2">Erika Marthins</span> ↗</a></li>
         </ul>
         <p class="contact-note" hidden data-reveal data-c="contact-extra.note">A page for the first product will be shared here when it is ready.</p>
       </div>
-      <footer class="foot">
-        <span class="foot-mark" aria-hidden="true"></span>
-        <span data-c="contact.footer">© Planet Earth Corp · Potentials</span>
-        <span class="foot-credit">Earth: NASA Earth Observatory, Natural Earth · Type: Schibsted Grotesk, Fragment Mono (OFL)</span>
-      </footer>
     </section>
   </main>
 
