@@ -49,6 +49,17 @@ async function boot() {
     // the title sits in the middle of the section's picture, as large as the picture's half of the page allows
     const W = innerWidth, H = innerHeight, m = 0.5 * Math.min(W, H), f = sec.focus;
     const narrow = W / H < 0.9;
+    if (titleEl.dataset.titleAt === 'copy') {
+      // a phone has no calm space above these words, only the globe: there the headline speaks for itself
+      if (narrow) { field.title(null); return; }
+      // over the globe a word is lost: this one sits in the calm code above the words, over their column
+      const sr = sec.el.getBoundingClientRect(), cr = titleEl.parentElement.getBoundingClientRect();
+      const top = 84, bottom = cr.top - sr.top - H * 0.03;
+      const h = Math.min(H * (narrow ? 0.09 : 0.13), bottom - top);
+      field.title({ word: titleEl.textContent.trim(), cx: cr.left + cr.width * (narrow ? 0.5 : 0.32), cy: bottom - h / 2,
+        maxW: cr.width * (narrow ? 0.7 : 0.6), maxH: h, settle: reduce ? 1600 : 0 });
+      return;
+    }
     field.title({ word: titleEl.textContent.trim(), cx: W / 2 + f[0] * m, cy: narrow ? H * 0.21 : H / 2 - f[1] * m,   // on a phone it sits under the header, clear of the words
       maxW: narrow ? W * 0.8 : W * 0.24, maxH: H * (narrow ? 0.12 : 0.15), settle: reduce ? 1600 : 0 });
   }

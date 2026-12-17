@@ -462,10 +462,10 @@ void main(){
   vec2 fc = fieldAt(cc);
   // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
   float tc = titleAt(cc);
-  float fx = clamp(max(fc.x + 0.55*tc*(1.0 - fc.x), 0.8*tc), 0.0, 1.0);   // every dot inside the letters, even where the picture is dark
+  float fx = clamp(max(fc.x + 0.55*tc*(1.0 - fc.x), 0.95*tc), 0.0, 1.0);   // every dot inside the letters, even where the picture is dark
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
-  col += mix(rampM(fc.y, cc), mix(ramp(0.9), uInk, 0.35), 0.6*tc)*hd*0.6*mix(0.25, 1.0, max(clr, tc));
+  col += mix(rampM(fc.y, cc), mix(ramp(0.9), uInk, 0.35), 0.6*tc)*hd*(0.6*mix(0.25, 1.0, max(clr, tc)) + 0.4*tc);
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
   // and the code inside its letters brightens and takes the palette's warm end: no letter is drawn,
   // the picture and the code are only lit differently there, so the word is found when you look for it
