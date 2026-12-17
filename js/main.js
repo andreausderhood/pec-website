@@ -118,6 +118,7 @@ async function boot() {
     nav?.mark(sections.indexOf(sec));
     if (moved && override) { override = null; gh?.set('scene', 'auto'); }
     if (moved && paletteOverride) { paletteOverride = null; gh?.set('palette', 'auto'); }
+    field.life?.(sec.el.id === 'contact');
     if (override) return;
     field.scene(sec.name, sec.focus);
     if (!paletteOverride) field.palette(paletteFor(sec.name));
@@ -312,8 +313,19 @@ async function boot() {
   addEventListener('pointermove', (e) => {
     const dx = e.clientX - ptrX, dy = e.clientY - ptrY;
     if (ptrX > -1e3) ptrV = Math.min(1, ptrV + Math.hypot(dx, dy) / 160);
+    // on the Contact page the hand sows living matter where it moves
+    if (current?.el.id === 'contact' && Math.hypot(e.clientX - lastSow[0], e.clientY - lastSow[1]) > 18) {
+      lastSow = [e.clientX, e.clientY]; field.seedLife?.(e.clientX, e.clientY, 3.5, 0.5);
+    }
     ptrX = e.clientX; ptrY = e.clientY;
   }, { passive: true });
+  let lastSow = [-1e4, -1e4];
+  // and now and then it sows itself, so the page lives without a hand too (on the picture's side)
+  setInterval(() => {
+    if (reduce || current?.el.id !== 'contact' || document.hidden) return;
+    const W = innerWidth, H = innerHeight;
+    field.seedLife?.(W * (0.45 + Math.random() * 0.5), H * (0.1 + Math.random() * 0.8), 5, 0.42);
+  }, 1400);
   addEventListener('pointerleave', () => { ptrX = ptrY = -1e4; });
 
   // ----- the clock
