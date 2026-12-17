@@ -77,7 +77,10 @@ vec2 earth(vec2 p){
   }
   if (s < core+0.04 || s > 1.0) return vec2(0.0, s);
   float ang = atan(q.y, q.x - k*s);
-  float band = fract(s*uTurns - ang/6.2831853 - uTime*uFlow*0.025);
+  // the spiral breathes: from a few arms to many and back, so the planet's rings expand outward
+  float grow = 0.5 - 0.5*cos(uTime*0.16);
+  float turns = uTurns*mix(0.22, 1.7, grow*grow*(3.0 - 2.0*grow));
+  float band = fract(s*turns - ang/6.2831853 - uTime*uFlow*0.025);
   float w = 0.46 - 0.18*s;
   float stripe = smoothstep(0.0, 0.035, band) - smoothstep(w, w+0.035, band);
   return vec2(stripe*(1.0 - smoothstep(0.97, 1.0, s)), 0.42 + s*0.55);
@@ -494,8 +497,13 @@ void main(){
   // halftone: the field as a fine screen of dots, the code runs over it
   float pitch = 5.0*uDpr;
   vec2 cc = (floor(px/pitch) + 0.5)*pitch;
-  vec2 fc = fieldAt(cc);
-  // the section's title hides in the picture: inside its letters every dot is a little larger and warmer
+  // the pointer is a hand in the matter: near it the picture's dots are pushed outward and some come loose
+  vec2 pd = cc - uPtr.xy;
+  float rad = 110.0*uDpr;
+  float near = uPtr.z*exp(-dot(pd, pd)/(rad*rad));
+  float hh = fract(sin(dot(floor(cc/pitch), vec2(41.3, 289.1)))*15731.743);
+  vec2 fc = fieldAt(cc - normalize(pd + 0.001)*near*rad*0.32);
+  fc.x *= smoothstep(near*0.55 - 0.08, near*0.55 + 0.08, hh);
   // the section's title is set in the dot screen: inside its letters each dot is a little fuller and brighter,
   // in the picture's own colours, so the word is there when you look for it and part of the same screen
   // the title is living matter: it gathers out of loose dots, holds, then falls into entropy and gathers again.
@@ -504,13 +512,8 @@ void main(){
   float ent = uTitleE;
   vec2 q = cc/(uDpr*90.0) + vec2(uTime*0.05, -uTime*0.04);
   vec2 bendV = vec2(vnoise(q) - 0.5, vnoise(q + 17.3) - 0.5);
-  // the pointer is a hand in the matter: near it the letters are pushed outward and loosen
-  vec2 pd = cc - uPtr.xy;
-  float rad = 110.0*uDpr;
-  float near = uPtr.z*exp(-dot(pd, pd)/(rad*rad));
   float entL = max(ent, near*0.85);
   vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*entL*entL) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0) - normalize(pd + 0.001)*near*rad*0.45;
-  float hh = fract(sin(dot(floor(cc/pitch), vec2(41.3, 289.1)))*15731.743);
   float tc = titleAt(sc)*smoothstep(entL - 0.08, entL + 0.08, hh*0.92 + 0.04);
   // no dots of its own: the letters lift the picture's own dots and shift them along the moving palette
   float fx = clamp(fc.x + tc*mix(0.48, 0.22, fc.x), 0.0, 1.0);

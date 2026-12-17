@@ -15,8 +15,10 @@ export const SPECIMENS = [
   { id: 'starlings', label: 'Starling murmuration',   file: 'plates/plates-xxiii-xxvi.js', name: 'plateXXVI', ledger: 'plate26', palette: 'violet', tune: [] },
   { id: 'sunflower', label: 'Sunflower seed spiral',  file: 'plates/plates-xix-xxii.js',   name: 'plateXX', ledger: 'plate20', palette: 'crimsongold', tune: ['anthesis', 'rays', 'florets'] },
   { id: 'lichen',    label: 'Lichen',                 file: 'plates/generated/plate35_lichenes_diffusus.js', palette: 'violetgold', tune: ['buckling', 'lobes'],
-    // the rosette breathes: its margin buckles and relaxes slowly, so it moves like the other pictures
-    animate: (t) => ({ buckling: 0.85 + 0.5 * Math.sin(t * 0.21) }) },
+    // the rosette grows and breathes: its margin swings from a taut disc to wild ruffles,
+    // and its own clock runs three times as fast, so it moves as clearly as the other pictures
+    speed: 3,
+    animate: (t) => ({ buckling: 0.85 + 0.64 * Math.sin(t * 0.55) }) },
   { id: 'seismic',   label: 'Seismic waves',          file: 'plates/generated/plate34_seismos_telluris.js', palette: 'potentials', tune: ['rayCount'] },
   { id: 'lightning', label: 'Lightning',              file: 'plates/generated/plate54_fulmen_atmosphericum.js', palette: 'violet', tune: [] },
   { id: 'sun',       label: 'Solar magnetism',        file: 'plates/generated/plate43_magnetohydrodynamica_solaris.js', palette: 'crimsongold', tune: ['windKms'] },
@@ -80,7 +82,7 @@ export async function loadSpecimen(id) {
       try {
         // a plate that would stand nearly still is moved through its own parameters; what the reader set wins
         const p = s.animate ? { ...s.animate(time), ...out.params } : out.params;
-        inst.render(ctx, getTokens(true), time, param, true, p);
+        inst.render(ctx, getTokens(true), time * (s.speed || 1), param, true, p);
         if (small) { const c = canvas.getContext('2d'); c.drawImage(small, 0, 0, canvas.width, canvas.height); }
         return true;
       } catch (e) { console.warn(`specimen ${id}:`, e); return false; }
