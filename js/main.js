@@ -306,6 +306,16 @@ async function boot() {
     ctx.putImageData(img, 0, 0);
   }
 
+  // ----- the pointer stirs the title: where it moves, the letters' dots are pushed aside and scatter,
+  // the faster it moves the more; they gather again once it has passed
+  let ptrX = -1e4, ptrY = -1e4, ptrV = 0;
+  addEventListener('pointermove', (e) => {
+    const dx = e.clientX - ptrX, dy = e.clientY - ptrY;
+    if (ptrX > -1e3) ptrV = Math.min(1, ptrV + Math.hypot(dx, dy) / 160);
+    ptrX = e.clientX; ptrY = e.clientY;
+  }, { passive: true });
+  addEventListener('pointerleave', () => { ptrX = ptrY = -1e4; });
+
   // ----- the clock
   const BPM = 112; const GROUPS = [2, 3, 4, 3];
   const groupLen = GROUPS.reduce((a, b) => a + b, 0);
@@ -331,6 +341,8 @@ async function boot() {
     } else mixT = 0;
 
     drawBrandGlobe(dt);
+    ptrV *= Math.pow(0.25, dt);                  // the stir settles in about a second
+    S.pointer = [ptrX, ptrY, reduce ? 0 : 0.35 + 0.65 * ptrV];
 
     // pulse
     if (!reduce) beats += dt * (BPM / 60) * Math.max(0.5, Math.min(3, timeScale));

@@ -311,6 +311,7 @@ uniform float uCellW;
 uniform vec4 uTitleR;         // the title's box: left, bottom, right, top (device px)
 uniform float uTitleA;        // how much of it shows
 uniform float uTitleE;        // its entropy: 0 whole, 1 fallen apart into loose dots
+uniform vec3 uPtr;            // the pointer: x, y (device px), how hard it stirs
 out vec4 o;
 ${NOISE}
 
@@ -503,13 +504,19 @@ void main(){
   float ent = uTitleE;
   vec2 q = cc/(uDpr*90.0) + vec2(uTime*0.05, -uTime*0.04);
   vec2 bendV = vec2(vnoise(q) - 0.5, vnoise(q + 17.3) - 0.5);
-  vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*ent*ent) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0);
+  // the pointer is a hand in the matter: near it the letters are pushed outward and loosen
+  vec2 pd = cc - uPtr.xy;
+  float rad = 110.0*uDpr;
+  float near = uPtr.z*exp(-dot(pd, pd)/(rad*rad));
+  float entL = max(ent, near*0.85);
+  vec2 sc = cc + bendV*uDpr*(5.0 + 70.0*entL*entL) + (fc.x - 0.4)*uDpr*vec2(3.0, -2.0) - normalize(pd + 0.001)*near*rad*0.45;
   float hh = fract(sin(dot(floor(cc/pitch), vec2(41.3, 289.1)))*15731.743);
-  float tc = titleAt(sc)*smoothstep(ent - 0.08, ent + 0.08, hh*0.92 + 0.04);
-  float fx = clamp(max(fc.x + 0.4*tc*(1.0 - fc.x), 0.62*tc), 0.0, 1.0);
+  float tc = titleAt(sc)*smoothstep(entL - 0.08, entL + 0.08, hh*0.92 + 0.04);
+  // no dots of its own: the letters lift the picture's own dots and shift them along the moving palette
+  float fx = clamp(fc.x + tc*mix(0.48, 0.22, fc.x), 0.0, 1.0);
   float rr = pitch*0.47*fx;
   float hd = 1.0 - smoothstep(rr - 0.7*uDpr, rr + 0.5*uDpr, length(px - cc));
-  col += rampM(mix(fc.y, 0.8, 0.4*tc), cc)*hd*(0.6*mix(0.25, 1.0, max(clr, tc)) + 0.18*tc);
+  col += rampM(fc.y + 0.38*tc, cc)*hd*(0.6*mix(0.25, 1.0, max(clr, 0.85*tc)) + 0.2*tc);
   col = mix(col, glyph, clamp(a, 0.0, 1.0));
   if (g > 0.0) {                                          // colour fringes at the tear
     col.r += codeAt(cpx + vec2(3.0*uDpr, 0.0)).x*g*0.35*uPal[2].r;
@@ -855,11 +862,11 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     // the title grows until it has filled its letters, then holds still and costs nothing
     if (T.wait > 0 && T.want > 0) T.wait -= dt;
     else T.a += (T.want - T.a) * Math.min(1, dt * 1.6);
-    // one life of the title: gather 2.4 s, hold 9 s, fall into entropy 4 s, lie loose 1.6 s, then again
+    // one life of the title: gather 4 s, hold 14 s, fall into entropy 5 s, lie loose 3 s, then again
     if (T.still) T.e = 0;
     else if (T.want > 0 && T.wait <= 0) {
       T.life += dt;
-      const g = 2.4, h = 9, d = 4, r = 1.6, x = T.life % (g + h + d + r), ez = (v) => v * v * (3 - 2 * v);
+      const g = 4, h = 14, d = 5, r = 3, x = T.life % (g + h + d + r), ez = (v) => v * v * (3 - 2 * v);
       T.e = x < g ? 1 - ez(x / g) : x < g + h ? 0 : x < g + h + d ? ez((x - g - h) / d) * 0.92 : 0.92 + 0.08 * ez((x - g - h - d) / r);
     }
     if (tA && T.a > 0.002 && T.steps < 2400) for (let i = 0; i < Math.max(rdSteps, 2) + 4; i++) stepTitle();
@@ -915,6 +922,7 @@ export function createField(canvas, { lines = ['// planet earth corp'], loadSpec
     const tr = T.rect;
     gl.uniform4f(u.uTitleR, tr[0] * dpr, (H - tr[3]) * dpr, tr[2] * dpr, (H - tr[1]) * dpr);
     gl.uniform1f(u.uTitleA, tA ? T.a : 0); gl.uniform1f(u.uTitleE, T.e);
+    { const pp = S.pointer || [-1e4, -1e4, 0]; gl.uniform3f(u.uPtr, pp[0] * dpr, (H - pp[1]) * dpr, pp[2]); }
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tA ? tA.t : null); gl.uniform1i(u.uTitle, 4);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(u.uTitleMask, 5);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, symTex); gl.uniform1i(u.uSym, 6);
